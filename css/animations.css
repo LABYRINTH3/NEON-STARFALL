@@ -1,0 +1,11 @@
+/* NEON STARFALL | css/animations.css | Shared keyframes: pulseGlow, pulseText */
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 18px rgba(168, 85, 247, 0.55), 0 0 8px rgba(34, 211, 238, 0.5); }
+  50% { box-shadow: 0 0 32px rgba(168, 85, 247, 0.9), 0 0 16px rgba(34, 211, 238, 0.85); }
+}
+
+@keyframes pulseText {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}

@@ -1,0 +1,5 @@
+.DS_Store
+_site/
+*.log
+README.md
+firebase.database.rules.json

@@ -1,0 +1,46 @@
+/* NEON STARFALL | js/game/viewport.js | Backdrop (stars, nebulae) setup and canvas resize */
+
+function initBackdrop() {
+  stars = [];
+  const count = Math.min(180, Math.max(80, Math.floor((width * height) / 7500)));
+  for (let i = 0; i < count; i++) {
+    const layer = Math.random() < 0.55 ? 1 : (Math.random() < 0.75 ? 2 : 3);
+    stars.push({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: layer === 1 ? 0.9 + Math.random() * 0.7 : layer === 2 ? 1.4 + Math.random() * 1.0 : 2.1 + Math.random() * 1.2,
+      speed: layer === 1 ? 18 : layer === 2 ? 42 : 85,
+      twinkle: Math.random() * Math.PI * 2,
+      hue: Math.random() < 0.7 ? 205 : (Math.random() < 0.5 ? 285 : 42)
+    });
+  }
+
+  nebulae = [
+    { x: width * 0.22, y: height * 0.28, r: Math.max(width, height) * 0.36, color: 'rgba(56, 189, 248, 0.13)', dx: 6, dy: 4 },
+    { x: width * 0.78, y: height * 0.34, r: Math.max(width, height) * 0.38, color: 'rgba(168, 85, 247, 0.14)', dx: -5, dy: 5 },
+    { x: width * 0.52, y: height * 0.78, r: Math.max(width, height) * 0.34, color: 'rgba(244, 63, 94, 0.11)', dx: 4, dy: -4 }
+  ];
+}
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  width = Math.max(320, rect.width);
+  height = Math.max(320, rect.height);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(width * dpr);
+  canvas.height = Math.floor(height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  if (state === 'start') {
+    player.x = width * 0.5;
+    player.y = height * 0.62;
+    pointer.x = player.x;
+    pointer.y = player.y;
+  } else {
+    player.x = Math.max(24, Math.min(width - 24, player.x));
+    player.y = Math.max(24, Math.min(height - 24, player.y));
+  }
+
+  initBackdrop();
+  render(0);
+}

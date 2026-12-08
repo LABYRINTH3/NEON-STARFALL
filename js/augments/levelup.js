@@ -1,0 +1,120 @@
+/* NEON STARFALL | js/augments/levelup.js | Level-up draft: triggerLevelUp(), selectAugment(), addXp() */
+
+function renderAugmentDescHtml(aug) {
+  const lines = Array.isArray(aug.descLines) ? aug.descLines : [aug.desc || ''];
+  let html = lines.map((line) => `<span class="aug-desc-line">${line}</span>`).join('');
+  if (aug.descNote) {
+    html += `<span class="aug-desc-note">${aug.descNote}</span>`;
+  }
+  return html;
+}
+
+function triggerLevelUp() {
+  wave += 1;
+  xp = Math.max(0, xp - xpToNext);
+  xpToNext = Math.floor(100 + (wave - 1) * 55 + Math.pow(wave - 1, 1.35) * 18);
+  state = 'levelup';
+  sfxWaveUp();
+
+  lvupTitle.textContent = `LEVEL ${wave} 도달`;
+
+  // Filter augments that haven't reached maxLv yet
+  let pool = AUGMENTS.filter((a) => getAug(a.id) < a.maxLv);
+  if (pool.length === 0) {
+    pool = [{
+      id: 'overcharge_bonus',
+      cat: 'MASTER',
+      accent: '#fbbf24',
+      accentSoft: 'rgba(251, 191, 36, 0.16)',
+      accentGlow: 'rgba(251, 191, 36, 0.35)',
+      maxLv: 99,
+      name: '오버차지 보너스',
+      descLines: ['모든 증강 최대치 달성', '즉시 +1,500점 획득', '노바 게이지 100% 충전'],
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9 12 2"/></svg>'
+    }];
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  currentAugmentChoices = pool.slice(0, Math.min(3, pool.length));
+
+  augmentGrid.innerHTML = '';
+  currentAugmentChoices.forEach((aug, idx) => {
+    const curLv = getAug(aug.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'aug-btn';
+    btn.style.setProperty('--accent', aug.accent);
+    btn.style.setProperty('--accent-soft', aug.accentSoft);
+    btn.style.setProperty('--accent-glow', aug.accentGlow);
+
+    let pipsHtml = '';
+    const totalPips = Math.min(3, aug.maxLv);
+    for (let p = 0; p < totalPips; p++) {
+      if (p < curLv) pipsHtml += '<span class="aug-pip filled"></span>';
+      else if (p === curLv) pipsHtml += '<span class="aug-pip next"></span>';
+      else pipsHtml += '<span class="aug-pip"></span>';
+    }
+
+    btn.innerHTML = `
+            <div class="aug-meta-row">
+              <span class="aug-cat">${aug.cat}</span>
+              <span class="aug-key">KEY ${idx + 1}</span>
+            </div>
+            <div class="aug-emblem">${aug.svg}</div>
+            <div class="aug-body">
+              <div class="aug-name">${aug.name}</div>
+              <div class="aug-desc">${renderAugmentDescHtml(aug)}</div>
+            </div>
+            <div class="aug-footer">
+              <div class="aug-pips">${pipsHtml}</div>
+              <span class="aug-lv-text">${aug.id === 'overcharge_bonus' ? 'BONUS' : `LV.${curLv + 1} / ${aug.maxLv}`}</span>
+            </div>
+          `;
+    btn.addEventListener('click', () => selectAugment(idx));
+    augmentGrid.appendChild(btn);
+  });
+
+  overlayLevelup.classList.remove('hidden');
+  updateHUD();
+}
+
+function selectAugment(idx) {
+  if (state !== 'levelup' || !currentAugmentChoices[idx]) return;
+  const aug = currentAugmentChoices[idx];
+  initAudio();
+  sfxPowerup();
+
+  if (aug.id === 'overcharge_bonus') {
+    score += 1500;
+    novaCharge = 100;
+  } else {
+    augmentStacks[aug.id] = Math.min(aug.maxLv, (augmentStacks[aug.id] || 0) + 1);
+    if (aug.id === 'shield_up') {
+      maxShields = Math.min(5, maxShields + 1);
+      shields = Math.min(maxShields, shields + 1);
+      rebuildShieldPips();
+    }
+  }
+
+  overlayLevelup.classList.add('hidden');
+  state = 'playing';
+  lastTime = performance.now();
+  player.invuln = Math.max(player.invuln, 0.9);
+  addShockwave(player.x, player.y, 150, aug.accent || '#34d399', 4);
+  const lvTag = aug.id === 'overcharge_bonus' ? 'OVERCHARGE!' : `${aug.name} LV.${getAug(aug.id)}`;
+  addFloatText(player.x, player.y - 34, lvTag, aug.accent || '#34d399', 17);
+  rebuildOwnedAugmentsHUD();
+  updateHUD();
+}
+
+function addXp(amount) {
+  const mult = 1 + getAug('golden_luck') * 0.15;
+  xp += amount * mult;
+  if (xp >= xpToNext && state === 'playing') {
+    triggerLevelUp();
+  }
+}

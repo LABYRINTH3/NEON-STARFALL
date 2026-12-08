@@ -1,0 +1,22 @@
+/* NEON STARFALL | css/responsive.css | Small-screen (<=560px) adjustments */
+
+@media (max-width: 560px) {
+  .glass-pill {
+    padding: 6px 10px;
+    gap: 8px;
+  }
+  .stat-value {
+    font-size: 16px;
+  }
+  .nova-panel {
+    min-width: 140px;
+    padding: 8px 10px;
+  }
+  .nova-btn {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+  .card {
+    padding: 22px 18px;
+  }
+}

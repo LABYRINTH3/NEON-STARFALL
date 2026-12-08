@@ -1,0 +1,52 @@
+/* NEON STARFALL | css/base.css | Design tokens, reset, game shell, canvas */
+
+:root {
+  --bg-deep: #050714;
+  --cyan: #22d3ee;
+  --magenta: #f43f5e;
+  --violet: #a855f7;
+  --gold: #fbbf24;
+  --emerald: #34d399;
+  --glass: rgba(10, 15, 36, 0.62);
+  --glass-border: rgba(148, 163, 184, 0.22);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+}
+
+#game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #11183c 0%, #060918 65%, #03040c 100%);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}

@@ -1,0 +1,26 @@
+/* NEON STARFALL | css/hud-xp.css | XP progress bar inside the top HUD */
+
+/* XP Progress Bar inside Top HUD */
+.xp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 72px;
+}
+
+.xp-bar-bg {
+  width: 78px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399, #22d3ee);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
+  transition: width 0.16s ease-out;
+}

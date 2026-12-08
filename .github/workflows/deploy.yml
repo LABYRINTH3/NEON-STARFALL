@@ -1,0 +1,71 @@
+name: Deploy NEON STARFALL to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare static site bundle
+        env:
+          FIREBASE_URL_VAR: ${{ vars.FIREBASE_DATABASE_URL }}
+          FIREBASE_URL_SECRET: ${{ secrets.FIREBASE_DATABASE_URL }}
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp index.html _site/
+          cp -r css _site/
+          cp -r js _site/
+          touch _site/.nojekyll
+
+          node -e '
+            const fs = require("fs");
+            const url = (process.env.FIREBASE_URL_VAR || process.env.FIREBASE_URL_SECRET || "").trim().replace(/\/+$/, "");
+            if (!url) {
+              console.log("FIREBASE_DATABASE_URL is not set; keeping existing js/core/config.js.");
+              process.exit(0);
+            }
+            const out = [
+              "/* NEON STARFALL | js/core/config.js | Injected by GitHub Actions */",
+              "const APP_CONFIG = {",
+              "  firebaseDatabaseUrl: " + JSON.stringify(url),
+              "};",
+              ""
+            ].join("\n");
+            fs.writeFileSync("_site/js/core/config.js", out, "utf8");
+            console.log("Injected FIREBASE_DATABASE_URL into _site/js/core/config.js.");
+          '
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

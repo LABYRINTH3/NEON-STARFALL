@@ -1,0 +1,601 @@
+/* NEON STARFALL | css/ranking.css | Nickname field, home visitor info badge, game-over rank banner, and TOP 20 ranking modal */
+
+/* Home Screen Top-Right Tiny Circular Visitor Info Badge */
+.visit-info-wrap {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visit-info-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  background: rgba(10, 15, 38, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #94a3b8;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.visit-info-wrap:hover .visit-info-btn,
+.visit-info-wrap:focus-within .visit-info-btn,
+.visit-info-wrap.open .visit-info-btn {
+  color: #e2e8f0;
+  border-color: rgba(34, 211, 238, 0.72);
+  background: rgba(15, 23, 56, 0.88);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.32);
+  outline: none;
+}
+
+.visit-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 180px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(8, 12, 32, 0.96);
+  border: 1px solid rgba(34, 211, 238, 0.32);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 22px rgba(34, 211, 238, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+  pointer-events: none;
+}
+
+.visit-info-wrap:hover .visit-tooltip,
+.visit-info-wrap:focus-within .visit-tooltip,
+.visit-info-wrap.open .visit-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.visit-tooltip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.visit-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #64748b;
+  flex-shrink: 0;
+}
+
+.visit-status-dot.live {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+}
+
+.visit-status-dot.local {
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.65);
+}
+
+.visit-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.visit-label {
+  color: #cbd5e1;
+}
+
+.visit-val {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.visit-val.today {
+  color: var(--cyan);
+}
+
+.visit-val.total {
+  color: #ffffff;
+}
+
+.visit-note {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.18);
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+/* Start Card Viewport Fit & Nickname Input */
+#overlay-start .card,
+#overlay-gameover .card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+#overlay-start .card {
+  padding: 24px 24px 22px;
+}
+
+#overlay-start .subtitle {
+  margin-bottom: 16px;
+}
+
+#overlay-start .controls-grid {
+  margin-bottom: 15px;
+}
+
+#overlay-start .mode-switch {
+  margin-bottom: 15px;
+}
+
+.nickname-field {
+  text-align: left;
+  margin-bottom: 13px;
+}
+
+.nickname-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #94a3b8;
+  margin-bottom: 6px;
+  padding-left: 2px;
+}
+
+.nickname-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.nickname-input {
+  width: 100%;
+  padding: 11px 52px 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.nickname-input::placeholder {
+  color: rgba(148, 163, 184, 0.65);
+  font-weight: 500;
+}
+
+.nickname-input:focus {
+  border-color: rgba(34, 211, 238, 0.72);
+  background: rgba(34, 211, 238, 0.07);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+}
+
+.nickname-field.invalid .nickname-input {
+  border-color: rgba(244, 63, 94, 0.8);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.18);
+  animation: shakeField 0.28s ease;
+}
+
+.nickname-count {
+  position: absolute;
+  right: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.nickname-hint {
+  min-height: 0;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: #fb7185;
+  padding-left: 2px;
+}
+
+.nickname-hint:empty {
+  margin-top: 0;
+}
+
+@keyframes shakeField {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* Game Over Rank Banner */
+.rank-result-box {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.09) 0%, rgba(168, 85, 247, 0.1) 100%);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 16px;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.rank-result-box.top-rank {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.14) 0%, rgba(34, 211, 238, 0.1) 100%);
+  border-color: rgba(251, 191, 36, 0.45);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.12);
+}
+
+.rank-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.rank-result-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.rank-result-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.rank-result-main {
+  font-size: 20px;
+  font-weight: 900;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.rank-result-box.top-rank .rank-result-main {
+  color: #fde68a;
+}
+
+.rank-result-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.action-row .secondary-btn {
+  margin-top: 0;
+  padding: 11px 10px;
+  font-size: 13px;
+}
+
+/* Ranking Overlay Modal (TOP 20) */
+.overlay-ranking {
+  z-index: 35;
+}
+
+.ranking-card {
+  position: relative;
+  max-width: 500px;
+  padding: 24px 22px 20px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+}
+
+.ranking-card .badge {
+  align-self: center;
+}
+
+.ranking-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.ranking-close-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(34, 211, 238, 0.55);
+  color: #ffffff;
+}
+
+.ranking-title {
+  font-size: 26px;
+  margin-bottom: 14px;
+}
+
+.ranking-tabs {
+  margin-bottom: 12px;
+}
+
+.ranking-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+}
+
+.ranking-sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+
+.ranking-refresh-btn {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.ranking-refresh-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(34, 211, 238, 0.5);
+}
+
+.ranking-head-row,
+.ranking-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 54px 96px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.ranking-head-row {
+  padding-top: 6px;
+  padding-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #64748b;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.rk-col-rank {
+  text-align: center;
+}
+
+.rk-col-name {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rk-col-lv {
+  text-align: center;
+}
+
+.rk-col-score {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-list {
+  flex: 1;
+  min-height: 160px;
+  max-height: min(46vh, 380px);
+  overflow-y: auto;
+  padding: 6px 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+}
+
+.ranking-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ranking-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ranking-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+.ranking-row {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  border-radius: 11px;
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.ranking-row:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.ranking-row.is-me {
+  background: rgba(34, 211, 238, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.42);
+}
+
+.rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
+}
+
+.rank-badge.rank-1 {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.28), rgba(245, 158, 11, 0.14));
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+.rank-badge.rank-2 {
+  background: rgba(226, 232, 240, 0.16);
+  border: 1px solid rgba(203, 213, 225, 0.55);
+  color: #f1f5f9;
+}
+
+.rank-badge.rank-3 {
+  background: rgba(251, 146, 60, 0.18);
+  border: 1px solid rgba(251, 146, 60, 0.52);
+  color: #fed7aa;
+}
+
+.rk-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rk-nick {
+  font-weight: 700;
+  color: #f8fafc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rk-me-tag {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--cyan);
+  background: rgba(34, 211, 238, 0.16);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+}
+
+.rk-lv-val {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #67e8f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.rk-score-val {
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-row.top-1 .rk-score-val {
+  color: #fde68a;
+}
+
+.ranking-empty {
+  padding: 36px 14px;
+  font-size: 13px;
+  color: #94a3b8;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.ranking-my-summary {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  font-size: 12px;
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ranking-my-summary strong {
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .ranking-card {
+    padding: 20px 14px 16px;
+  }
+  .ranking-head-row,
+  .ranking-row {
+    grid-template-columns: 40px minmax(0, 1fr) 44px 80px;
+    gap: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .ranking-row {
+    font-size: 12.5px;
+  }
+  #overlay-start .card {
+    padding: 20px 16px 18px;
+  }
+}
