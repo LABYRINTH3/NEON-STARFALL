@@ -74,8 +74,7 @@ function update(dt) {
 
   // Passive survival score, XP trickle & nova charge
   score += dt * (12 + wave * 3);
-  const novaMult = 1 + getAug('nova_charge') * 0.15;
-  novaCharge = Math.min(100, novaCharge + dt * 2.8 * novaMult);
+  novaCharge = Math.min(100, novaCharge + dt * 2.8);
   addXp(dt * 3.2);
   if (state !== 'playing') return;
 
@@ -128,10 +127,10 @@ function update(dt) {
   player.trail.push({ x: player.x, y: player.y + 10 });
   if (player.trail.length > 22) player.trail.shift();
 
-  // Spawning (scaled proportionally to viewport size + 50% eased difficulty)
+  // Spawning (scaled proportionally to viewport size; Normal +15%, Hardcore +30%)
   const isHard = difficulty === 'hard';
   const areaScale = getViewportHazardScale();
-  const maxActiveHazards = Math.max(6, Math.round(22 * areaScale));
+  const maxActiveHazards = Math.max(7, Math.round((isHard ? 28 : 25) * areaScale));
 
   orbSpawnTimer -= dt;
   if (orbSpawnTimer <= 0) {
@@ -144,14 +143,16 @@ function update(dt) {
     if (hazards.length < maxActiveHazards) {
       spawnHazard();
       // Gradually spawn extra simultaneous hazards at higher levels (scaled to screen size)
-      const extraChance = wave >= 4 ? Math.min(0.35, (wave - 3) * 0.08) * areaScale : 0;
+      const extraChance = wave >= 4
+        ? Math.min(isHard ? 0.55 : 0.42, (wave - 3) * (isHard ? 0.12 : 0.095)) * areaScale
+        : 0;
       if (extraChance > 0 && hazards.length < maxActiveHazards && Math.random() < extraChance) {
         spawnHazard();
       }
     }
-    const minInterval = isHard ? 0.44 : 0.60;
-    const baseInterval = isHard ? 1.32 : 1.70;
-    const rawInterval = Math.max(minInterval, baseInterval - (wave - 1) * 0.09);
+    const minInterval = isHard ? 0.34 : 0.52;
+    const baseInterval = isHard ? 1.02 : 1.48;
+    const rawInterval = Math.max(minInterval, baseInterval - (wave - 1) * (isHard ? 0.09 : 0.095));
     hazardSpawnTimer = rawInterval / areaScale;
   }
 
@@ -170,10 +171,11 @@ function update(dt) {
       if ((wave >= 6 || (isHard && wave >= 5)) && (areaScale >= 0.65 || Math.random() < areaScale)) {
         setTimeout(() => {
           if (state === 'playing') spawnLaser();
-        }, 420);
+        }, isHard ? 380 : 420);
       }
-      const baseLaser = isHard ? 9.5 : 12.5;
-      const rawLaser = Math.max(4.8, baseLaser - (wave - 3) * 0.65);
+      const baseLaser = isHard ? 7.3 : 10.8;
+      const minLaser = isHard ? 3.6 : 4.2;
+      const rawLaser = Math.max(minLaser, baseLaser - (wave - 3) * (isHard ? 0.62 : 0.65));
       laserSpawnTimer = rawLaser / Math.sqrt(areaScale);
     }
   }
@@ -184,8 +186,9 @@ function update(dt) {
     if (vortexSpawnTimer <= 0) {
       const maxVortices = width < 600 ? 1 : 2;
       if (vortices.length < maxVortices) spawnVortex();
-      const baseVortex = isHard ? 18.0 : 22.0;
-      const rawVortex = Math.max(12.5, baseVortex - (wave - 5) * 0.8);
+      const baseVortex = isHard ? 13.8 : 19.0;
+      const minVortex = isHard ? 9.5 : 10.8;
+      const rawVortex = Math.max(minVortex, baseVortex - (wave - 5) * (isHard ? 0.75 : 0.8));
       vortexSpawnTimer = rawVortex / Math.sqrt(areaScale);
     }
   }
@@ -217,8 +220,7 @@ function update(dt) {
       score += pts;
       combo = Math.min(15, combo + 1);
       comboTimer = 4.0 + getAug('combo_master') * 1.0;
-      const nMult = 1 + getAug('nova_charge') * 0.15;
-      novaCharge = Math.min(100, novaCharge + (o.golden ? 22 : 11) * nMult);
+      novaCharge = Math.min(100, novaCharge + (o.golden ? 22 : 11));
 
       sfxCollect(combo, o.golden);
       const col = o.golden ? '#fbbf24' : '#22d3ee';
@@ -342,8 +344,9 @@ function update(dt) {
       const dist = Math.max(1, Math.hypot(dx, dy));
       const desiredVx = (dx / dist) * h.speed;
       const desiredVy = (dy / dist) * h.speed;
-      h.vx += (desiredVx - h.vx) * Math.min(1, dt * 1.65);
-      h.vy += (desiredVy - h.vy) * Math.min(1, dt * 1.65);
+      const seekerTurn = isHard ? 2.0 : 1.8;
+      h.vx += (desiredVx - h.vx) * Math.min(1, dt * seekerTurn);
+      h.vy += (desiredVy - h.vy) * Math.min(1, dt * seekerTurn);
       h.rot = Math.atan2(h.vy, h.vx) + Math.PI / 2;
     } else if (h.type === 'splitter') {
       h.rot += dt * 3.5;
@@ -362,9 +365,9 @@ function update(dt) {
         sfxSplit();
         const isSmallScreen = width < 560;
         const count = isSmallScreen
-          ? (difficulty === 'hard' ? 5 : 4)
-          : (difficulty === 'hard' ? 6 : 5);
-        const boltSpeed = ((difficulty === 'hard' ? 175 : 140) + wave * 8) * getDesktopSpeedScale();
+          ? (isHard ? 6 : 4)
+          : (isHard ? 7 : 5);
+        const boltSpeed = ((isHard ? 202 : 152) + wave * (isHard ? 10 : 8.5)) * getDesktopSpeedScale();
         const offsetAng = Math.atan2(player.y - h.y, player.x - h.x);
         for (let k = 0; k < count; k++) {
           const ang = offsetAng + (k / count) * Math.PI * 2;

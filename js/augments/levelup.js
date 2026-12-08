@@ -15,7 +15,7 @@ function renderAugmentDescHtml(aug, mobile = false) {
 function triggerLevelUp() {
   wave += 1;
   xp = Math.max(0, xp - xpToNext);
-  xpToNext = Math.floor((100 + (wave - 1) * 55 + Math.pow(wave - 1, 1.35) * 18) * 2);
+  xpToNext = Math.floor(180 + 135 * Math.pow(wave - 1, 0.82));
   state = 'levelup';
   sfxWaveUp();
 

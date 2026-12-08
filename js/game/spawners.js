@@ -22,8 +22,12 @@ function spawnHazard() {
   const speedScale = getDesktopSpeedScale();
   const roll = Math.random();
   // Lv1: Meteors only | Lv2+: +Seekers | Lv3+: +Lasers | Lv4+: +Splitters | Lv5+: +Vortex
-  const seekerChance = wave >= 2 ? Math.min(0.22, 0.08 + (wave - 2) * 0.03 + (isHard ? 0.04 : 0)) : 0;
-  const splitterChance = wave >= 4 ? Math.min(0.16, 0.08 + (wave - 4) * 0.025 + (isHard ? 0.03 : 0)) : 0;
+  const seekerChance = wave >= 2
+    ? Math.min(isHard ? 0.30 : 0.25, (isHard ? 0.14 : 0.09) + (wave - 2) * (isHard ? 0.04 : 0.032))
+    : 0;
+  const splitterChance = wave >= 4
+    ? Math.min(isHard ? 0.22 : 0.18, (isHard ? 0.12 : 0.09) + (wave - 4) * (isHard ? 0.032 : 0.028))
+    : 0;
 
   if (roll < seekerChance) {
     // Seeker Drone from top or sides
@@ -35,8 +39,8 @@ function spawnHazard() {
       x,
       y,
       vx: 0,
-      vy: 90 * speedScale,
-      speed: ((isHard ? 145 : 112) + wave * 7) * speedScale,
+      vy: (isHard ? 105 : 98) * speedScale,
+      speed: ((isHard ? 168 : 122) + wave * (isHard ? 9 : 8)) * speedScale,
       r: 14,
       rot: 0,
       color: '#f43f5e'
@@ -46,13 +50,13 @@ function spawnHazard() {
     const margin = Math.min(70, width * 0.18);
     const x = margin + Math.random() * Math.max(40, width - margin * 2);
     const targetY = height * (0.22 + Math.random() * 0.34);
-    const fuse = isHard ? 2.45 : 2.9;
+    const fuse = isHard ? 2.05 : 2.65;
     hazards.push({
       type: 'splitter',
       x,
       y: -26,
-      vx: (Math.random() - 0.5) * 38,
-      vy: 95 + wave * 6,
+      vx: (Math.random() - 0.5) * 40,
+      vy: (isHard ? 112 : 102) + wave * 6.5,
       targetY,
       r: 16,
       rot: 0,
@@ -65,7 +69,7 @@ function spawnHazard() {
     const r = 13 + Math.random() * 14;
     const fromSide = Math.random() < 0.22 && wave >= 2;
     let x, y, vx, vy;
-    const baseSpeed = ((isHard ? 140 : 105) + wave * 10) * speedScale;
+    const baseSpeed = ((isHard ? 162 : 115) + wave * (isHard ? 12 : 11)) * speedScale;
     if (fromSide) {
       const left = Math.random() < 0.5;
       x = left ? -r - 10 : width + r + 10;
@@ -129,10 +133,10 @@ function spawnLaser() {
   lasers.push({
     x1, y1, x2, y2,
     phase: 'telegraph', // 'telegraph' -> 'firing' -> 'fade'
-    timer: isHard ? 1.25 : 1.55,
-    maxTelegraph: isHard ? 1.25 : 1.55,
-    fireDuration: 0.42,
-    width: isHard ? 22 : 18
+    timer: isHard ? 1.05 : 1.40,
+    maxTelegraph: isHard ? 1.05 : 1.40,
+    fireDuration: isHard ? 0.45 : 0.42,
+    width: isHard ? 24 : 19
   });
   sfxLaserCharge();
 }
@@ -163,10 +167,10 @@ function spawnVortex() {
     phase: 'forming', // 'forming' -> 'active' -> 'collapse'
     timer: 1.0,
     maxForming: 1.0,
-    activeDuration: isHard ? 4.2 : 3.6,
-    pullRadius: Math.round((isHard ? 235 : 200) * sizeScale),
+    activeDuration: isHard ? 4.4 : 3.8,
+    pullRadius: Math.round((isHard ? 250 : 210) * sizeScale),
     coreRadius: Math.round(20 * sizeScale),
-    strength: isHard ? 220 : 175,
+    strength: isHard ? 265 : 195,
     rot: 0
   });
   sfxVortex();

@@ -87,10 +87,11 @@ function startGame(skipTutorial = false) {
   pointer.active = false;
 
   const areaScale = getViewportHazardScale();
+  const isHard = difficulty === 'hard';
   orbSpawnTimer = 0.3;
-  hazardSpawnTimer = 1.25 / Math.sqrt(areaScale);
-  laserSpawnTimer = (difficulty === 'hard' ? 7.5 : 11.5) / Math.sqrt(areaScale);
-  vortexSpawnTimer = (difficulty === 'hard' ? 15.0 : 22.0) / Math.sqrt(areaScale);
+  hazardSpawnTimer = (isHard ? 0.96 : 1.08) / Math.sqrt(areaScale);
+  laserSpawnTimer = (isHard ? 5.8 : 10.0) / Math.sqrt(areaScale);
+  vortexSpawnTimer = (isHard ? 11.5 : 19.0) / Math.sqrt(areaScale);
   powerupSpawnTimer = 11;
 
   // Rebuild shield pips

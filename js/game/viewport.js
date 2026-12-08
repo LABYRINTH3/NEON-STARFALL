@@ -10,13 +10,13 @@ function getDesktopBoostRatio() {
 function getViewportHazardScale() {
   const area = Math.max(1, width * height);
   const base = Math.pow(area / REF_VIEWPORT_AREA, 0.72);
-  const desktopBoost = 1 + getDesktopBoostRatio() * 0.22;
-  return Math.max(0.42, Math.min(1.50, base * desktopBoost));
+  const desktopBoost = 1 + getDesktopBoostRatio() * 0.58;
+  return Math.max(0.42, Math.min(2.00, base * desktopBoost));
 }
 
 function getDesktopSpeedScale() {
-  // Keeps mobile speed untouched (1.0x), adds gentle +10% speed on desktop screens
-  return 1 + getDesktopBoostRatio() * 0.10;
+  // Keeps mobile speed untouched (1.0x), adds +24% speed on desktop screens
+  return 1 + getDesktopBoostRatio() * 0.24;
 }
 
 function initBackdrop() {

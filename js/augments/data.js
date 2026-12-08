@@ -22,8 +22,8 @@ const AUGMENTS = [
     accentGlow: 'rgba(192, 132, 252, 0.35)',
     maxLv: 3,
     name: '노바 축전기',
-    descLines: ['노바 충전 속도 +15%', '폭발 반경 확장'],
-    mobileDescLines: ['노바 충전 속도 · 폭발 범위 증가'],
+    descLines: ['노바 펄스 폭발 반경 확장', '정화 범위 단계별 강화'],
+    mobileDescLines: ['노바 폭발 범위 증가'],
     svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><path d="m4.93 4.93 2.83 2.83m8.48 8.48 2.83 2.83m0-14.14-2.83 2.83m-8.48 8.48-2.83 2.83"/></svg>'
   },
   {
