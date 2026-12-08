@@ -1,8 +1,15 @@
-/* NEON STARFALL | js/core/config.js | Runtime configuration (Firebase Realtime Database URL) */
+/* NEON STARFALL | js/core/config.js | Firebase SDK & App Check (reCAPTCHA v3) configuration */
 
-// Firebase Realtime Database URL
-// When deployed via GitHub Actions, setting the repository variable or secret
-// `FIREBASE_DATABASE_URL` overrides this value during build.
 const APP_CONFIG = {
-  firebaseDatabaseUrl: 'https://neon-starfall-default-rtdb.firebaseio.com'
+  firebase: {
+    apiKey: 'AIzaSyCw-xP1OYB-n08AdqqgV82-OOvcK40ODao',
+    authDomain: 'neon-starfall.firebaseapp.com',
+    databaseURL: 'https://neon-starfall-default-rtdb.firebaseio.com',
+    projectId: 'neon-starfall',
+    storageBucket: 'neon-starfall.firebasestorage.app',
+    messagingSenderId: '1097764396339',
+    appId: '1:1097764396339:web:9f8009dcdf085c8e667246',
+    measurementId: 'G-KEF2QBKR1T'
+  },
+  recaptchaSiteKey: '6Le0hEIuAAAAAK9oLUP_StfIrMYy1RYXLrMnXST8'
 };

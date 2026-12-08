@@ -22,9 +22,6 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare static site bundle
-        env:
-          FIREBASE_URL_VAR: ${{ vars.FIREBASE_DATABASE_URL }}
-          FIREBASE_URL_SECRET: ${{ secrets.FIREBASE_DATABASE_URL }}
         run: |
           rm -rf _site
           mkdir -p _site
@@ -32,24 +29,6 @@ jobs:
           cp -r css _site/
           cp -r js _site/
           touch _site/.nojekyll
-
-          node -e '
-            const fs = require("fs");
-            const url = (process.env.FIREBASE_URL_VAR || process.env.FIREBASE_URL_SECRET || "").trim().replace(/\/+$/, "");
-            if (!url) {
-              console.log("FIREBASE_DATABASE_URL is not set; keeping existing js/core/config.js.");
-              process.exit(0);
-            }
-            const out = [
-              "/* NEON STARFALL | js/core/config.js | Injected by GitHub Actions */",
-              "const APP_CONFIG = {",
-              "  firebaseDatabaseUrl: " + JSON.stringify(url),
-              "};",
-              ""
-            ].join("\n");
-            fs.writeFileSync("_site/js/core/config.js", out, "utf8");
-            console.log("Injected FIREBASE_DATABASE_URL into _site/js/core/config.js.");
-          '
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

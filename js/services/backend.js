@@ -1,24 +1,27 @@
-/* NEON STARFALL | js/services/backend.js | Firebase Realtime Database REST API + localStorage fallback for rankings & visitor stats */
+/* NEON STARFALL | js/services/backend.js | Firebase SDK (Anonymous Auth + App Check + Realtime Database) with localStorage fallback */
 
 const TOP_RANK_LIMIT = 20;
-const FETCH_TIMEOUT_MS = 6500;
+const FETCH_TIMEOUT_MS = 7500;
 const VISITS_CACHE_TTL_MS = 30000;
 
 let visitsCache = null;
 let visitsCacheTime = 0;
+let firebaseInitialized = false;
+let appCheckActivated = false;
+let cloudSessionPromise = null;
 
-function getFirebaseBaseUrl() {
-  const raw = (typeof APP_CONFIG !== 'undefined' && APP_CONFIG && APP_CONFIG.firebaseDatabaseUrl)
-    ? String(APP_CONFIG.firebaseDatabaseUrl).trim()
-    : '';
-  if (!raw) return '';
-  if (!/^https:\/\/[a-z0-9.-]+/i.test(raw)) return '';
-  if (raw.includes('YOUR_') || raw.includes('example')) return '';
-  return raw.replace(/\/+$/, '');
+function hasCloudConfig() {
+  if (typeof firebase === 'undefined') return false;
+  if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+    return false;
+  }
+  const fb = typeof APP_CONFIG !== 'undefined' && APP_CONFIG && APP_CONFIG.firebase;
+  if (!fb || !fb.apiKey || !fb.databaseURL) return false;
+  return /^https:\/\/[a-z0-9.-]+/i.test(String(fb.databaseURL).trim());
 }
 
 function isCloudEnabled() {
-  return getFirebaseBaseUrl().length > 0;
+  return hasCloudConfig();
 }
 
 function getKstDateString() {
@@ -43,26 +46,76 @@ function hashStringHex(str) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-function makeEntryKey(nickname) {
+function makeEntryKey(nickname, uidOverride = null) {
   const norm = sanitizeNickname(nickname).toLowerCase();
-  return `${getClientId()}_${hashStringHex(norm)}`;
+  const ownerId = uidOverride || getClientId();
+  return `${ownerId}_${hashStringHex(norm)}`;
 }
 
-async function fetchJsonWithTimeout(url, options = {}) {
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS) : null;
-  try {
-    const res = await fetch(url, {
-      ...options,
-      signal: controller ? controller.signal : undefined
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    return await res.json();
-  } finally {
+function withTimeout(promise, ms = FETCH_TIMEOUT_MS) {
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timeout')), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
     if (timer) clearTimeout(timer);
+  });
+}
+
+function ensureCloudSession() {
+  if (!hasCloudConfig()) {
+    return Promise.reject(new Error('cloud-disabled'));
   }
+  if (cloudSessionPromise) {
+    return cloudSessionPromise;
+  }
+
+  cloudSessionPromise = (async () => {
+    if (!firebaseInitialized) {
+      if (!firebase.apps || firebase.apps.length === 0) {
+        firebase.initializeApp(APP_CONFIG.firebase);
+      }
+      firebaseInitialized = true;
+    }
+
+    // Activate App Check BEFORE any Auth or Database calls so tokens attach automatically
+    if (!appCheckActivated && APP_CONFIG.recaptchaSiteKey && typeof firebase.appCheck === 'function') {
+      firebase.appCheck().activate(APP_CONFIG.recaptchaSiteKey, true);
+      appCheckActivated = true;
+    }
+
+    const auth = firebase.auth();
+    let user = auth.currentUser;
+
+    if (!user) {
+      user = await withTimeout(new Promise((resolve) => {
+        const unsub = auth.onAuthStateChanged((restoredUser) => {
+          unsub();
+          resolve(restoredUser);
+        });
+      }), FETCH_TIMEOUT_MS);
+    }
+
+    if (!user) {
+      const cred = await withTimeout(auth.signInAnonymously(), FETCH_TIMEOUT_MS);
+      user = cred && cred.user ? cred.user : auth.currentUser;
+    }
+
+    if (!user || !user.uid) {
+      throw new Error('auth-failed');
+    }
+
+    return {
+      db: firebase.database(),
+      uid: user.uid
+    };
+  })().catch((err) => {
+    // Reset cached promise so subsequent actions can retry cleanly
+    cloudSessionPromise = null;
+    throw err;
+  });
+
+  return cloudSessionPromise;
 }
 
 function normalizeEntry(key, raw) {
@@ -119,7 +172,6 @@ function computeRankSummary(sortedList, myKey, runScore, runWave, updatedRecord)
   if (updatedRecord && bestRank !== null) {
     runRank = bestRank;
   } else {
-    // Calculate where this run's score would rank among other players
     let higher = 0;
     for (let i = 0; i < sortedList.length; i++) {
       const e = sortedList[i];
@@ -203,38 +255,37 @@ async function submitScoreAndGetRank({ mode, nickname, score: rawScore, wave: ra
   const cleanNick = sanitizeNickname(nickname) || '익명';
   const cleanScore = Math.max(0, Math.floor(rawScore));
   const cleanWave = Math.max(1, Math.floor(rawWave));
-  const myKey = makeEntryKey(cleanNick);
 
   // Always mirror to local storage as backup
   const localResult = submitScoreLocal(cleanMode, cleanNick, cleanScore, cleanWave);
 
-  const baseUrl = getFirebaseBaseUrl();
-  if (!baseUrl) {
+  if (!hasCloudConfig()) {
     return localResult;
   }
 
   try {
-    const entryUrl = `${baseUrl}/rankings/${cleanMode}/${encodeURIComponent(myKey)}.json`;
-    const existingRaw = await fetchJsonWithTimeout(entryUrl);
-    const existing = normalizeEntry(myKey, existingRaw);
+    const { db, uid } = await ensureCloudSession();
+    const myKey = makeEntryKey(cleanNick, uid);
+    const entryRef = db.ref(`rankings/${cleanMode}/${myKey}`);
+
+    const existingSnap = await withTimeout(entryRef.once('value'), FETCH_TIMEOUT_MS);
+    const existing = normalizeEntry(myKey, existingSnap.val());
 
     const updatedRecord = !existing || cleanScore > existing.score || (cleanScore === existing.score && cleanWave > existing.wave);
     if (updatedRecord) {
-      const payload = {
+      const serverTs = (firebase.database && firebase.database.ServerValue && firebase.database.ServerValue.TIMESTAMP)
+        ? firebase.database.ServerValue.TIMESTAMP
+        : Date.now();
+      await withTimeout(entryRef.set({
         nickname: cleanNick,
         score: cleanScore,
         wave: cleanWave,
-        updatedAt: Date.now()
-      };
-      await fetchJsonWithTimeout(entryUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+        updatedAt: serverTs
+      }), FETCH_TIMEOUT_MS);
     }
 
-    const allMap = await fetchJsonWithTimeout(`${baseUrl}/rankings/${cleanMode}.json`);
-    const sorted = entriesMapToSortedList(allMap);
+    const allSnap = await withTimeout(db.ref(`rankings/${cleanMode}`).once('value'), FETCH_TIMEOUT_MS);
+    const sorted = entriesMapToSortedList(allSnap.val());
     return {
       ...computeRankSummary(sorted, myKey, cleanScore, cleanWave, updatedRecord),
       source: 'cloud'
@@ -250,15 +301,15 @@ async function submitScoreAndGetRank({ mode, nickname, score: rawScore, wave: ra
 
 async function fetchTopRankings(mode, currentNickname = '') {
   const cleanMode = mode === 'hard' ? 'hard' : 'normal';
-  const baseUrl = getFirebaseBaseUrl();
-  if (!baseUrl) {
+  if (!hasCloudConfig()) {
     return fetchRankingsLocal(cleanMode, currentNickname);
   }
 
   try {
-    const allMap = await fetchJsonWithTimeout(`${baseUrl}/rankings/${cleanMode}.json`);
-    const sorted = entriesMapToSortedList(allMap);
-    const myKey = currentNickname ? makeEntryKey(currentNickname) : null;
+    const { db, uid } = await ensureCloudSession();
+    const allSnap = await withTimeout(db.ref(`rankings/${cleanMode}`).once('value'), FETCH_TIMEOUT_MS);
+    const sorted = entriesMapToSortedList(allSnap.val());
+    const myKey = currentNickname ? makeEntryKey(currentNickname, uid) : null;
 
     let myRank = null;
     let myEntry = null;
@@ -299,7 +350,6 @@ function recordLocalVisit(today, visitorId) {
   data.daily[today][visitorId] = true;
   data.all[visitorId] = true;
 
-  // Prune old local daily buckets beyond last 14 days
   const dates = Object.keys(data.daily).sort();
   if (dates.length > 14) {
     for (let i = 0; i < dates.length - 14; i++) {
@@ -322,42 +372,34 @@ async function recordAndFetchVisits(forceRefresh = false) {
   }
 
   const today = getKstDateString();
-  const visitorId = getClientId();
-  const localStats = recordLocalVisit(today, visitorId);
+  const localStats = recordLocalVisit(today, getClientId());
 
-  const baseUrl = getFirebaseBaseUrl();
-  if (!baseUrl) {
+  if (!hasCloudConfig()) {
     visitsCache = localStats;
     visitsCacheTime = now;
     return localStats;
   }
 
   try {
-    const lastSyncedDate = safeStorageGet(STORAGE_KEYS.visitDateSynced);
-    if (lastSyncedDate !== today) {
-      const vid = encodeURIComponent(visitorId);
+    const { db, uid } = await ensureCloudSession();
+    const syncStamp = `${today}:${uid}`;
+    const lastSynced = safeStorageGet(STORAGE_KEYS.visitDateSynced);
+
+    if (lastSynced !== syncStamp) {
       await Promise.all([
-        fetchJsonWithTimeout(`${baseUrl}/visits/daily/${today}/${vid}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: 'true'
-        }),
-        fetchJsonWithTimeout(`${baseUrl}/visits/all/${vid}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: 'true'
-        })
+        withTimeout(db.ref(`visits/daily/${today}/${uid}`).set(true), FETCH_TIMEOUT_MS),
+        withTimeout(db.ref(`visits/all/${uid}`).set(true), FETCH_TIMEOUT_MS)
       ]);
-      safeStorageSet(STORAGE_KEYS.visitDateSynced, today);
+      safeStorageSet(STORAGE_KEYS.visitDateSynced, syncStamp);
     }
 
-    const [dailyMap, allMap] = await Promise.all([
-      fetchJsonWithTimeout(`${baseUrl}/visits/daily/${today}.json?shallow=true`),
-      fetchJsonWithTimeout(`${baseUrl}/visits/all.json?shallow=true`)
+    const [dailySnap, allSnap] = await Promise.all([
+      withTimeout(db.ref(`visits/daily/${today}`).once('value'), FETCH_TIMEOUT_MS),
+      withTimeout(db.ref('visits/all').once('value'), FETCH_TIMEOUT_MS)
     ]);
 
-    const todayCount = dailyMap && typeof dailyMap === 'object' ? Object.keys(dailyMap).length : 0;
-    const totalCount = allMap && typeof allMap === 'object' ? Object.keys(allMap).length : 0;
+    const todayCount = typeof dailySnap.numChildren === 'function' ? dailySnap.numChildren() : 0;
+    const totalCount = typeof allSnap.numChildren === 'function' ? allSnap.numChildren() : 0;
 
     const result = {
       today: Math.max(1, todayCount),
