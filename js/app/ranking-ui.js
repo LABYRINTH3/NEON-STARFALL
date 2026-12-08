@@ -47,18 +47,22 @@ function initNicknameInput() {
 
 function validateAndSyncNickname() {
   const raw = state === 'start' ? nicknameInput.value : (playerNickname || nicknameInput.value);
-  const clean = sanitizeNickname(raw);
-  if (!clean) {
-    if (state === 'start') {
-      showNicknameError('랭킹 등록을 위해 닉네임을 입력해 주세요');
+  const check = validateNicknameRules(raw);
+  if (!check.ok) {
+    if (state !== 'start') {
+      state = 'start';
+      overlayGameover.classList.add('hidden');
+      overlayPause.classList.add('hidden');
+      overlayStart.classList.remove('hidden');
     }
+    showNicknameError(check.message);
     return false;
   }
-  playerNickname = clean;
-  nicknameInput.value = clean;
+  playerNickname = check.nickname;
+  nicknameInput.value = check.nickname;
   updateNicknameCounter();
   clearNicknameError();
-  saveNickname(clean);
+  saveNickname(check.nickname);
   return true;
 }
 
@@ -217,6 +221,7 @@ function renderRankingList(data) {
     }).join('');
     rankingList.innerHTML = rowsHtml;
   }
+  rankingList.scrollTop = 0;
 
   if (data.myRank !== null && data.myEntry) {
     rankingMySummary.innerHTML = `

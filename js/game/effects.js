@@ -1,5 +1,9 @@
 /* NEON STARFALL | js/game/effects.js | Visual effect emitters: particles, shockwaves, floating text */
 
+const MAX_PARTICLES = 260;
+const MAX_SHOCKWAVES = 40;
+const MAX_FLOAT_TEXTS = 32;
+
 function spawnParticles(x, y, color, count, speedMin, speedMax, sizeMin = 2, sizeMax = 4.5) {
   for (let i = 0; i < count; i++) {
     const ang = Math.random() * Math.PI * 2;
@@ -15,6 +19,9 @@ function spawnParticles(x, y, color, count, speedMin, speedMax, sizeMin = 2, siz
       maxLife: 0.9
     });
   }
+  if (particles.length > MAX_PARTICLES) {
+    particles.splice(0, particles.length - MAX_PARTICLES);
+  }
 }
 
 function addShockwave(x, y, maxR, color, lineWidth = 4) {
@@ -22,11 +29,14 @@ function addShockwave(x, y, maxR, color, lineWidth = 4) {
     x,
     y,
     r: 8,
-    maxR,
+    maxR: Math.max(8, maxR),
     color,
     lineWidth,
     alpha: 1
   });
+  if (shockwaves.length > MAX_SHOCKWAVES) {
+    shockwaves.splice(0, shockwaves.length - MAX_SHOCKWAVES);
+  }
 }
 
 function addFloatText(x, y, text, color = '#ffffff', size = 15) {
@@ -40,4 +50,7 @@ function addFloatText(x, y, text, color = '#ffffff', size = 15) {
     life: 0.95,
     maxLife: 0.95
   });
+  if (floatTexts.length > MAX_FLOAT_TEXTS) {
+    floatTexts.splice(0, floatTexts.length - MAX_FLOAT_TEXTS);
+  }
 }

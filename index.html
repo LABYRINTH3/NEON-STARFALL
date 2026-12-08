@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NEON STARFALL — 네온 스타폴</title>
   <!-- Stylesheets: keep this order. It is the top-to-bottom order of the original single style block. -->
   <link rel="stylesheet" href="css/base.css" />
@@ -87,8 +87,8 @@
         </div>
       </div>
       <button class="nova-btn" id="btn-nova" type="button">
-        <span>✦ NOVA 발동</span>
-        <span style="font-size:11px; opacity:0.8;">(Space / 클릭)</span>
+        <span class="nova-btn-main">✦ NOVA 발동</span>
+        <span class="nova-btn-hint" id="nova-btn-hint">(Space / 클릭)</span>
       </button>
     </div>
 
@@ -134,7 +134,7 @@
             <div class="ctrl-desc">키보드 조종</div>
           </div>
           <div class="ctrl-box">
-            <div class="ctrl-key">Space / 클릭</div>
+            <div class="ctrl-key" id="ctrl-nova-key">Space / 클릭</div>
             <div class="ctrl-desc">노바 펄스 발동</div>
           </div>
         </div>
@@ -178,7 +178,7 @@
         <div class="lvup-header">
           <div class="lvup-kicker">SYSTEM UPGRADE · AUGMENT DRAFT</div>
           <h2 class="title" style="font-size:30px; margin:2px 0;" id="lvup-title">LEVEL 2 도달</h2>
-          <p class="subtitle" style="margin-bottom:2px; font-size:13.5px;">전술 모듈 3종 중 하나를 선택해 기체에 장착하세요</p>
+          <p class="subtitle lvup-subtitle" style="margin-bottom:2px; font-size:13.5px;">전술 모듈 3종 중 하나를 선택해 기체에 장착하세요</p>
         </div>
         <div class="augment-grid" id="augment-grid"></div>
       </div>
@@ -191,7 +191,7 @@
         <h2 class="title" style="font-size:30px;">일시정지</h2>
         <p class="subtitle">잠시 숨을 고르고 다시 우주로 돌아갈 준비를 하세요.</p>
         <button class="primary-btn" id="btn-resume" type="button">계속하기</button>
-        <button class="secondary-btn" id="btn-pause-restart" type="button">처음부터 다시</button>
+        <button class="secondary-btn" id="btn-pause-menu" type="button">메뉴로 돌아가기</button>
       </div>
     </div>
 
@@ -234,6 +234,31 @@
       </div>
     </div>
 
+    <!-- Mobile First-Time Tutorial Overlay -->
+    <div class="overlay overlay-tutorial hidden" id="overlay-mobile-tutorial" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <div class="card tutorial-card">
+        <div class="badge">MOBILE GUIDE</div>
+        <div class="tutorial-icon" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <circle cx="12" cy="12" r="7" stroke-dasharray="3 3" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+          </svg>
+        </div>
+        <h2 class="title tutorial-title" id="tutorial-title">노바 펄스 사용법</h2>
+        <p class="tutorial-desc">
+          게이지가 <strong>100%</strong>가 되면<br />
+          <strong>하단 버튼</strong> 또는 <strong>화면 더블 터치</strong>로<br />
+          노바 펄스를 발동할 수 있어요
+        </p>
+        <div class="tutorial-tips">
+          <div class="tutorial-tip-pill">✦ 하단 NOVA 버튼 탭</div>
+          <div class="tutorial-tip-pill">✦ 화면 빠르게 두 번 터치</div>
+        </div>
+        <button class="primary-btn" id="btn-tutorial-ok" type="button">확인 · 출격하기</button>
+      </div>
+    </div>
+
     <!-- Ranking Overlay (TOP 20) -->
     <div class="overlay overlay-ranking hidden" id="overlay-ranking" role="dialog" aria-modal="true" aria-labelledby="ranking-title">
       <div class="card ranking-card">
@@ -261,7 +286,7 @@
           <span class="rk-col-score">점수</span>
         </div>
 
-        <div class="ranking-list" id="ranking-list"></div>
+        <div class="ranking-list" id="ranking-list" tabindex="0"></div>
 
         <div class="ranking-my-summary" id="ranking-my-summary" style="display:none;"></div>
       </div>
@@ -276,6 +301,8 @@
 
   <!-- Scripts: classic scripts that share one global scope. Keep this order. -->
   <script src="js/core/config.js"></script>
+  <script src="js/core/blocked-words.js"></script>
+  <script src="js/core/nickname-filter.js"></script>
   <script src="js/core/dom.js"></script>
   <script src="js/core/storage.js"></script>
   <script src="js/services/backend.js"></script>

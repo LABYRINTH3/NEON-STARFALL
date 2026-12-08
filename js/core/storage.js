@@ -7,7 +7,8 @@ const STORAGE_KEYS = {
   clientId: 'neon_starfall_client_id_v1',
   localRankPrefix: 'neon_starfall_ranks_v1_',
   localVisits: 'neon_starfall_visits_v1',
-  visitDateSynced: 'neon_starfall_visit_date_v1'
+  visitDateSynced: 'neon_starfall_visit_date_v1',
+  mobileTutorialSeen: 'neon_starfall_mobile_tut_v1'
 };
 
 function safeStorageGet(key) {
@@ -110,4 +111,12 @@ function saveLocalVisits(data) {
   } catch (e) {
     // Ignore quota errors
   }
+}
+
+function hasSeenMobileTutorial() {
+  return safeStorageGet(STORAGE_KEYS.mobileTutorialSeen) === '1';
+}
+
+function markMobileTutorialSeen() {
+  safeStorageSet(STORAGE_KEYS.mobileTutorialSeen, '1');
 }

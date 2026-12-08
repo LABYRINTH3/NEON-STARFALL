@@ -3,3 +3,4 @@ _site/
 *.log
 README.md
 firebase.database.rules.json
+BLOCKED_WORDS.md

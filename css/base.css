@@ -26,6 +26,10 @@ input, textarea {
   -webkit-user-select: text;
 }
 
+button {
+  touch-action: manipulation;
+}
+
 html, body {
   width: 100%;
   height: 100%;
@@ -39,6 +43,7 @@ html, body {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: radial-gradient(circle at 50% 35%, #11183c 0%, #060918 65%, #03040c 100%);
 }

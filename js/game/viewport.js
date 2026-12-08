@@ -1,4 +1,23 @@
-/* NEON STARFALL | js/game/viewport.js | Backdrop (stars, nebulae) setup and canvas resize */
+/* NEON STARFALL | js/game/viewport.js | Backdrop (stars, nebulae) setup, viewport difficulty scaling, and canvas resize */
+
+const REF_VIEWPORT_AREA = 1280 * 800;
+
+function getDesktopBoostRatio() {
+  // 0 on mobile/small screens (<= 768px wide), smoothly ramps to 1 on desktop (>= 1024px wide)
+  return Math.max(0, Math.min(1, (width - 768) / 256));
+}
+
+function getViewportHazardScale() {
+  const area = Math.max(1, width * height);
+  const base = Math.pow(area / REF_VIEWPORT_AREA, 0.72);
+  const desktopBoost = 1 + getDesktopBoostRatio() * 0.22;
+  return Math.max(0.42, Math.min(1.50, base * desktopBoost));
+}
+
+function getDesktopSpeedScale() {
+  // Keeps mobile speed untouched (1.0x), adds gentle +10% speed on desktop screens
+  return 1 + getDesktopBoostRatio() * 0.10;
+}
 
 function initBackdrop() {
   stars = [];

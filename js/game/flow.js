@@ -1,13 +1,50 @@
 /* NEON STARFALL | js/game/flow.js | Game flow: start, pause, resume, game over */
 
-function startGame() {
+function isMobileExperience() {
+  const coarsePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  const smallViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const hasTouch = typeof window !== 'undefined' && ('ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0));
+  return Boolean(coarsePointer || (hasTouch && smallViewport) || smallViewport);
+}
+
+function syncMobileControlHints() {
+  const mobile = isMobileExperience();
+  if (novaBtnHint) {
+    novaBtnHint.textContent = mobile ? '(더블 터치)' : '(Space / 클릭)';
+  }
+  if (ctrlNovaKey) {
+    ctrlNovaKey.textContent = mobile ? '더블 터치 / 버튼' : 'Space / 클릭';
+  }
+}
+
+function confirmMobileTutorialAndStart() {
+  markMobileTutorialSeen();
+  if (overlayMobileTutorial) {
+    overlayMobileTutorial.classList.add('hidden');
+  }
+  startGame(true);
+}
+
+function startGame(skipTutorial = false) {
   if (!validateAndSyncNickname()) {
+    return;
+  }
+
+  const shouldSkipTutorial = skipTutorial === true;
+  if (!shouldSkipTutorial && isMobileExperience() && !hasSeenMobileTutorial() && overlayMobileTutorial) {
+    initAudio();
+    sfxClick();
+    closeRankingModal();
+    if (visitInfoWrap) visitInfoWrap.classList.remove('open');
+    overlayMobileTutorial.classList.remove('hidden');
     return;
   }
 
   initAudio();
   closeRankingModal();
+  if (overlayMobileTutorial) overlayMobileTutorial.classList.add('hidden');
   if (visitInfoWrap) visitInfoWrap.classList.remove('open');
+  if (typeof resetTouchTapState === 'function') resetTouchTapState();
 
   bestScore = loadBest(difficulty);
   score = 0;
@@ -15,7 +52,7 @@ function startGame() {
   comboTimer = 0;
   wave = 1;
   xp = 0;
-  xpToNext = 90;
+  xpToNext = 180;
   augmentStacks = {};
   currentAugmentChoices = [];
   orbitAngle = 0;
@@ -49,10 +86,11 @@ function startGame() {
   pointer.y = player.y;
   pointer.active = false;
 
+  const areaScale = getViewportHazardScale();
   orbSpawnTimer = 0.3;
-  hazardSpawnTimer = 0.75;
-  laserSpawnTimer = difficulty === 'hard' ? 4.2 : 6.8;
-  vortexSpawnTimer = difficulty === 'hard' ? 9.5 : 15.0;
+  hazardSpawnTimer = 1.25 / Math.sqrt(areaScale);
+  laserSpawnTimer = (difficulty === 'hard' ? 7.5 : 11.5) / Math.sqrt(areaScale);
+  vortexSpawnTimer = (difficulty === 'hard' ? 15.0 : 22.0) / Math.sqrt(areaScale);
   powerupSpawnTimer = 11;
 
   // Rebuild shield pips

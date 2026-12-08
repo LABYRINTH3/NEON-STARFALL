@@ -1,22 +1,249 @@
-/* NEON STARFALL | css/responsive.css | Small-screen (<=560px) adjustments */
+/* NEON STARFALL | css/responsive.css | Small-screen (<=560px) and mobile layout adjustments */
+
+/* Mobile Tutorial Modal */
+.overlay-tutorial {
+  z-index: 32;
+}
+
+.tutorial-card {
+  max-width: 390px;
+  padding: 26px 22px 22px;
+}
+
+.tutorial-icon {
+  width: 60px;
+  height: 60px;
+  margin: 2px auto 12px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e9d5ff;
+  background: radial-gradient(circle at 30% 25%, rgba(168, 85, 247, 0.34), rgba(10, 15, 38, 0.9));
+  border: 1px solid rgba(192, 132, 252, 0.6);
+  box-shadow: 0 0 24px rgba(168, 85, 247, 0.35), inset 0 0 14px rgba(34, 211, 238, 0.16);
+}
+
+.tutorial-title {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+
+.tutorial-desc {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #cbd5e1;
+  margin-bottom: 16px;
+  word-break: keep-all;
+}
+
+.tutorial-desc strong {
+  color: #ffffff;
+}
+
+.tutorial-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tutorial-tip-pill {
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.25);
+  color: #e0f2fe;
+  font-size: 12.5px;
+  font-weight: 700;
+}
 
 @media (max-width: 560px) {
+  .overlay {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(30px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hud-top {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: calc(8px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    gap: 6px;
+  }
+
+  .hud-left-col {
+    max-width: none;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+
+  .hud-group {
+    gap: 5px;
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
   .glass-pill {
-    padding: 6px 10px;
-    gap: 8px;
+    padding: 5px 7px;
+    gap: 6px;
+    border-radius: 11px;
   }
+
+  .stat-label {
+    font-size: 8.5px;
+  }
+
   .stat-value {
-    font-size: 16px;
+    font-size: 13.5px;
   }
+
+  #hud-wave {
+    font-size: 13.5px !important;
+  }
+
+  .xp-wrap {
+    min-width: 40px;
+  }
+
+  .xp-bar-bg {
+    width: 40px;
+  }
+
+  .shields-row {
+    gap: 3px;
+  }
+
+  .shield-pip {
+    width: 9px;
+    height: 9px;
+    border-radius: 2.5px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .icon-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hud-bottom {
+    left: calc(10px + env(safe-area-inset-left, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    align-items: stretch;
+  }
+
   .nova-panel {
-    min-width: 140px;
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 0;
     padding: 8px 10px;
+    border-radius: 12px;
   }
+
+  .nova-header {
+    font-size: 10px;
+    margin-bottom: 5px;
+  }
+
   .nova-btn {
-    padding: 10px 14px;
-    font-size: 12px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 13px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    line-height: 1.15;
   }
+
+  .nova-btn-hint {
+    font-size: 9.5px;
+    opacity: 0.78;
+  }
+
   .card {
-    padding: 22px 18px;
+    padding: 20px 16px;
+    border-radius: 20px;
+  }
+
+  #overlay-start .card,
+  #overlay-gameover .card {
+    max-height: calc(100dvh - 54px);
+  }
+
+  .controls-grid {
+    gap: 6px;
+  }
+
+  .ctrl-box {
+    padding: 8px 4px;
+  }
+
+  .ctrl-key {
+    font-size: 11px;
+  }
+
+  .ctrl-desc {
+    font-size: 10.5px;
+  }
+
+  .primary-btn {
+    padding: 13px 16px;
+    font-size: 15px;
+  }
+
+  .secondary-btn {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+
+  .action-row {
+    gap: 6px;
+  }
+
+  .action-row .secondary-btn {
+    padding: 11px 8px;
+    font-size: 12.5px;
+  }
+
+  .visit-info-wrap {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 430px) {
+  .hud-top {
+    gap: 4px;
+  }
+
+  .glass-pill {
+    padding: 5px 6px;
+    gap: 5px;
+  }
+
+  .stat-value,
+  #hud-wave {
+    font-size: 13px !important;
+  }
+
+  .xp-wrap,
+  .xp-bar-bg {
+    min-width: 36px;
+    width: 36px;
+  }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nova-btn {
+    padding: 7px 11px;
+    font-size: 12px;
   }
 }

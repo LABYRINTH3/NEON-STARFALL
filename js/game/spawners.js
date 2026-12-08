@@ -1,15 +1,15 @@
 /* NEON STARFALL | js/game/spawners.js | Spawners: orbs, hazards (seeker / splitter / meteor), lasers, vortices */
 
 function spawnOrb() {
-  const margin = 44;
-  const x = margin + Math.random() * (width - margin * 2);
+  const margin = Math.min(44, width * 0.12);
+  const x = margin + Math.random() * Math.max(20, width - margin * 2);
   const y = -24;
   const isGolden = Math.random() < Math.min(0.36, 0.14 + getAug('golden_luck') * 0.06);
   orbs.push({
     x,
     y,
-    vx: (Math.random() - 0.5) * 40,
-    vy: (isGolden ? 145 : 95) + Math.random() * 55 + wave * 6,
+    vx: (Math.random() - 0.5) * 36,
+    vy: (isGolden ? 135 : 90) + Math.random() * 50 + wave * 5,
     r: isGolden ? 12 : 10,
     rot: Math.random() * Math.PI * 2,
     rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (2.2 + Math.random() * 1.8),
@@ -19,10 +19,11 @@ function spawnOrb() {
 
 function spawnHazard() {
   const isHard = difficulty === 'hard';
+  const speedScale = getDesktopSpeedScale();
   const roll = Math.random();
   // Lv1: Meteors only | Lv2+: +Seekers | Lv3+: +Lasers | Lv4+: +Splitters | Lv5+: +Vortex
-  const seekerChance = wave >= 2 ? Math.min(0.32, 0.12 + (wave - 2) * 0.05 + (isHard ? 0.05 : 0)) : 0;
-  const splitterChance = wave >= 4 ? Math.min(0.24, 0.12 + (wave - 4) * 0.04 + (isHard ? 0.04 : 0)) : 0;
+  const seekerChance = wave >= 2 ? Math.min(0.22, 0.08 + (wave - 2) * 0.03 + (isHard ? 0.04 : 0)) : 0;
+  const splitterChance = wave >= 4 ? Math.min(0.16, 0.08 + (wave - 4) * 0.025 + (isHard ? 0.03 : 0)) : 0;
 
   if (roll < seekerChance) {
     // Seeker Drone from top or sides
@@ -34,24 +35,24 @@ function spawnHazard() {
       x,
       y,
       vx: 0,
-      vy: 110,
-      speed: (isHard ? 190 : 145) + wave * 11,
+      vy: 90 * speedScale,
+      speed: ((isHard ? 145 : 112) + wave * 7) * speedScale,
       r: 14,
       rot: 0,
       color: '#f43f5e'
     });
   } else if (roll < seekerChance + splitterChance) {
     // Cluster Splitter Mine: drifts in, charges up, detonates into radial plasma bolts
-    const margin = 70;
-    const x = margin + Math.random() * (width - margin * 2);
+    const margin = Math.min(70, width * 0.18);
+    const x = margin + Math.random() * Math.max(40, width - margin * 2);
     const targetY = height * (0.22 + Math.random() * 0.34);
-    const fuse = isHard ? 1.95 : 2.35;
+    const fuse = isHard ? 2.45 : 2.9;
     hazards.push({
       type: 'splitter',
       x,
       y: -26,
-      vx: (Math.random() - 0.5) * 45,
-      vy: 115 + wave * 8,
+      vx: (Math.random() - 0.5) * 38,
+      vy: 95 + wave * 6,
       targetY,
       r: 16,
       rot: 0,
@@ -61,21 +62,21 @@ function spawnHazard() {
     });
   } else {
     // Plasma Meteor
-    const r = 14 + Math.random() * 16;
-    const fromSide = Math.random() < 0.25 && wave >= 2;
+    const r = 13 + Math.random() * 14;
+    const fromSide = Math.random() < 0.22 && wave >= 2;
     let x, y, vx, vy;
-    const baseSpeed = (isHard ? 185 : 135) + wave * 16;
+    const baseSpeed = ((isHard ? 140 : 105) + wave * 10) * speedScale;
     if (fromSide) {
       const left = Math.random() < 0.5;
       x = left ? -r - 10 : width + r + 10;
       y = 40 + Math.random() * (height * 0.55);
-      vx = (left ? 1 : -1) * (baseSpeed * (0.75 + Math.random() * 0.4));
-      vy = (Math.random() * 0.5 + 0.15) * baseSpeed;
+      vx = (left ? 1 : -1) * (baseSpeed * (0.75 + Math.random() * 0.35));
+      vy = (Math.random() * 0.45 + 0.15) * baseSpeed;
     } else {
-      x = r + Math.random() * (width - r * 2);
+      x = r + Math.random() * Math.max(20, width - r * 2);
       y = -r - 12;
-      vx = (Math.random() - 0.5) * (70 + wave * 10);
-      vy = baseSpeed * (0.85 + Math.random() * 0.45);
+      vx = (Math.random() - 0.5) * (50 + wave * 6);
+      vy = baseSpeed * (0.85 + Math.random() * 0.4);
     }
 
     // Jagged polygon vertices
@@ -95,7 +96,7 @@ function spawnHazard() {
       vy,
       r,
       rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 3.8,
+      rotSpeed: (Math.random() - 0.5) * 3.2,
       verts,
       color: Math.random() < 0.5 ? '#fb7185' : '#fb923c'
     });
@@ -128,23 +129,29 @@ function spawnLaser() {
   lasers.push({
     x1, y1, x2, y2,
     phase: 'telegraph', // 'telegraph' -> 'firing' -> 'fade'
-    timer: isHard ? 0.95 : 1.2,
-    maxTelegraph: isHard ? 0.95 : 1.2,
-    fireDuration: 0.48,
-    width: isHard ? 26 : 22
+    timer: isHard ? 1.25 : 1.55,
+    maxTelegraph: isHard ? 1.25 : 1.55,
+    fireDuration: 0.42,
+    width: isHard ? 22 : 18
   });
   sfxLaserCharge();
 }
 
 function spawnVortex() {
   const isHard = difficulty === 'hard';
+  const minDim = Math.min(width, height);
+  const sizeScale = Math.max(0.62, Math.min(1.0, minDim / 620));
+  const marginX = Math.min(90, width * 0.22);
+  const marginY = Math.min(110, height * 0.18);
+
   // Spawn away from player so it never instantly kills
   let x = width * 0.5;
   let y = height * 0.45;
+  const safeDist = Math.min(150, minDim * 0.36);
   for (let tries = 0; tries < 8; tries++) {
-    const cx = 90 + Math.random() * (width - 180);
-    const cy = 110 + Math.random() * (height - 240);
-    if (Math.hypot(cx - player.x, cy - player.y) > 150) {
+    const cx = marginX + Math.random() * Math.max(40, width - marginX * 2);
+    const cy = marginY + Math.random() * Math.max(60, height - marginY * 2.2);
+    if (Math.hypot(cx - player.x, cy - player.y) > safeDist) {
       x = cx;
       y = cy;
       break;
@@ -154,11 +161,12 @@ function spawnVortex() {
     x,
     y,
     phase: 'forming', // 'forming' -> 'active' -> 'collapse'
-    timer: 0.85,
-    activeDuration: isHard ? 4.8 : 4.0,
-    pullRadius: isHard ? 270 : 230,
-    coreRadius: 22,
-    strength: isHard ? 320 : 250,
+    timer: 1.0,
+    maxForming: 1.0,
+    activeDuration: isHard ? 4.2 : 3.6,
+    pullRadius: Math.round((isHard ? 235 : 200) * sizeScale),
+    coreRadius: Math.round(20 * sizeScale),
+    strength: isHard ? 220 : 175,
     rot: 0
   });
   sfxVortex();

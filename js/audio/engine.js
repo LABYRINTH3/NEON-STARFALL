@@ -130,6 +130,16 @@ function playSynthVoice({
     filter.connect(gain);
     gain.connect(bus || sfxBus);
 
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      } catch (e) {
+        // Ignore
+      }
+    };
+
     osc.start(t0);
     osc.stop(t0 + duration + 0.04);
   } catch (e) {
@@ -167,6 +177,16 @@ function playNoiseBurst({
     src.connect(filter);
     filter.connect(gain);
     gain.connect(sfxBus);
+
+    src.onended = () => {
+      try {
+        src.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      } catch (e) {
+        // Ignore
+      }
+    };
 
     src.start(t0);
     src.stop(t0 + duration + 0.04);

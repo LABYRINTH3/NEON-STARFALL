@@ -126,20 +126,24 @@ function render() {
     const v = vortices[i];
     ctx.save();
     ctx.translate(v.x, v.y);
-    const scale = v.phase === 'forming'
-      ? 1 - v.timer / 0.85
+    const formDur = v.maxForming || 0.85;
+    const rawScale = v.phase === 'forming'
+      ? 1 - v.timer / formDur
       : (v.phase === 'collapse' ? v.timer / 0.35 : 1);
+    const scale = Math.max(0.01, Math.min(1, rawScale));
 
     // Outer gravitational pull field
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const fieldGrad = ctx.createRadialGradient(0, 0, v.coreRadius * 0.5, 0, 0, v.pullRadius * scale);
+    const outerR = Math.max(1, v.pullRadius * scale);
+    const innerR = Math.min(outerR * 0.5, Math.max(0, v.coreRadius * 0.5));
+    const fieldGrad = ctx.createRadialGradient(0, 0, innerR, 0, 0, outerR);
     fieldGrad.addColorStop(0, 'rgba(168, 85, 247, 0.34)');
     fieldGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.12)');
     fieldGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = fieldGrad;
     ctx.beginPath();
-    ctx.arc(0, 0, v.pullRadius * scale, 0, Math.PI * 2);
+    ctx.arc(0, 0, outerR, 0, Math.PI * 2);
     ctx.fill();
 
     // Swirling accretion arcs
@@ -149,7 +153,7 @@ function render() {
     for (let a = 0; a < 3; a++) {
       const startA = (a / 3) * Math.PI * 2;
       ctx.beginPath();
-      ctx.arc(0, 0, (v.coreRadius + 14 + a * 12) * scale, startA, startA + 1.35);
+      ctx.arc(0, 0, Math.max(1, (v.coreRadius + 14 + a * 12) * scale), startA, startA + 1.35);
       ctx.stroke();
     }
     ctx.restore();
@@ -310,6 +314,7 @@ function render() {
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < shockwaves.length; i++) {
     const sw = shockwaves[i];
+    if (sw.r <= 0) continue;
     ctx.strokeStyle = sw.color;
     ctx.globalAlpha = Math.max(0, sw.alpha);
     ctx.lineWidth = sw.lineWidth;
@@ -325,10 +330,12 @@ function render() {
   for (let i = 0; i < particles.length; i++) {
     const p = particles[i];
     const alpha = Math.max(0, p.life / p.maxLife);
+    const pr = p.size * alpha;
+    if (pr <= 0.1) continue;
     ctx.globalAlpha = alpha;
     ctx.fillStyle = p.color;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

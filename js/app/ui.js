@@ -1,22 +1,35 @@
 /* NEON STARFALL | js/app/ui.js | UI button listeners */
 
-// UI Button Listeners
-btnStart.addEventListener('click', startGame);
-btnRestart.addEventListener('click', startGame);
-btnPauseRestart.addEventListener('click', startGame);
-btnResume.addEventListener('click', resumeGame);
-
-btnToTitle.addEventListener('click', () => {
+function returnToMenu() {
   initAudio();
   sfxClick();
   stopBgm();
   closeRankingModal();
+  if (overlayMobileTutorial) overlayMobileTutorial.classList.add('hidden');
   state = 'start';
+  orbs = [];
+  hazards = [];
+  lasers = [];
+  vortices = [];
+  powerups = [];
   overlayGameover.classList.add('hidden');
   overlayPause.classList.add('hidden');
+  overlayLevelup.classList.add('hidden');
   overlayStart.classList.remove('hidden');
   refreshVisitStats(false);
-});
+}
+
+// UI Button Listeners
+btnStart.addEventListener('click', () => startGame());
+btnRestart.addEventListener('click', () => startGame());
+btnPauseMenu.addEventListener('click', returnToMenu);
+btnResume.addEventListener('click', resumeGame);
+
+if (btnTutorialOk) {
+  btnTutorialOk.addEventListener('click', confirmMobileTutorialAndStart);
+}
+
+btnToTitle.addEventListener('click', returnToMenu);
 
 btnPause.addEventListener('click', () => {
   if (state === 'playing') pauseGame();
@@ -64,8 +77,13 @@ modeHardBtn.addEventListener('click', () => {
 // Nickname Input Listeners
 nicknameInput.addEventListener('input', () => {
   updateNicknameCounter();
-  if (nicknameField.classList.contains('invalid') && sanitizeNickname(nicknameInput.value)) {
-    clearNicknameError();
+  if (nicknameField.classList.contains('invalid')) {
+    const check = validateNicknameRules(nicknameInput.value);
+    if (check.ok) {
+      clearNicknameError();
+    } else {
+      nicknameHint.textContent = check.message;
+    }
   }
 });
 
@@ -100,6 +118,15 @@ overlayRanking.addEventListener('click', (e) => {
     closeRankingModal();
   }
 });
+
+overlayRanking.addEventListener('wheel', (e) => {
+  if (!isRankingModalOpen()) return;
+  if (rankingList.contains(e.target)) return;
+  if (rankingList.scrollHeight > rankingList.clientHeight) {
+    e.preventDefault();
+    rankingList.scrollTop += e.deltaY;
+  }
+}, { passive: false });
 
 rankTabNormal.addEventListener('click', () => {
   initAudio();

@@ -30,7 +30,10 @@ function getKstDateString() {
 }
 
 function sanitizeNickname(raw) {
-  return String(raw || '')
+  const cleaned = typeof stripUnsafeChars === 'function'
+    ? stripUnsafeChars(raw)
+    : String(raw || '');
+  return cleaned
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim()
@@ -253,6 +256,9 @@ function fetchRankingsLocal(mode, currentNickname) {
 async function submitScoreAndGetRank({ mode, nickname, score: rawScore, wave: rawWave }) {
   const cleanMode = mode === 'hard' ? 'hard' : 'normal';
   const cleanNick = sanitizeNickname(nickname) || '익명';
+  if (typeof containsBlockedWord === 'function' && containsBlockedWord(cleanNick)) {
+    throw new Error('blocked-nickname');
+  }
   const cleanScore = Math.max(0, Math.floor(rawScore));
   const cleanWave = Math.max(1, Math.floor(rawWave));
 
