@@ -17,6 +17,7 @@ function triggerLevelUp() {
   xp = Math.max(0, xp - xpToNext);
   xpToNext = Math.floor(180 + 135 * Math.pow(wave - 1, 0.82));
   state = 'levelup';
+  if (typeof blurActiveElement === 'function') blurActiveElement();
   sfxWaveUp();
 
   lvupTitle.textContent = `LEVEL ${wave} 도달`;
@@ -112,6 +113,7 @@ function selectAugment(idx) {
   }
 
   overlayLevelup.classList.add('hidden');
+  if (typeof blurActiveElement === 'function') blurActiveElement();
   state = 'playing';
   lastTime = performance.now();
   player.invuln = Math.max(player.invuln, 0.9);

@@ -25,10 +25,18 @@ function confirmMobileTutorialAndStart() {
   startGame(true);
 }
 
+function blurActiveElement() {
+  if (typeof document !== 'undefined' && document.activeElement && typeof document.activeElement.blur === 'function') {
+    document.activeElement.blur();
+  }
+}
+
 function startGame(skipTutorial = false) {
   if (!validateAndSyncNickname()) {
     return;
   }
+
+  blurActiveElement();
 
   const shouldSkipTutorial = skipTutorial === true;
   if (!shouldSkipTutorial && isMobileExperience() && !hasSeenMobileTutorial() && overlayMobileTutorial) {
@@ -120,6 +128,7 @@ function pauseGame() {
 
 function resumeGame() {
   if (state !== 'paused') return;
+  blurActiveElement();
   state = 'playing';
   lastTime = performance.now();
   overlayPause.classList.add('hidden');
@@ -152,4 +161,17 @@ function endGame() {
   overlayGameover.classList.remove('hidden');
 
   submitAndRenderGameOverRank(difficulty, playerNickname || '익명', finalScore, wave);
+
+  if (typeof recordPlayLog === 'function') {
+    recordPlayLog({
+      mode: difficulty,
+      nickname: playerNickname || '익명',
+      score: finalScore,
+      wave,
+      durationSec: Math.max(0, Math.round(elapsed)),
+      device: isMobileExperience() ? 'mobile' : 'desktop',
+      screen: `${Math.round(width)}x${Math.round(height)}`,
+      augments: typeof formatAugmentSummary === 'function' ? formatAugmentSummary(augmentStacks) : 'none'
+    });
+  }
 }

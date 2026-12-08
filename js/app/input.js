@@ -85,6 +85,16 @@ window.addEventListener('keydown', (e) => {
   if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
   if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
 
+  if (state === 'levelup') {
+    if (code === 'Space' || code === 'Enter') {
+      e.preventDefault();
+      return;
+    }
+    if (code === 'Digit1' || code === 'Numpad1') selectAugment(0);
+    if (code === 'Digit2' || code === 'Numpad2') selectAugment(1);
+    if (code === 'Digit3' || code === 'Numpad3') selectAugment(2);
+    return;
+  }
   if (code === 'Space') {
     if (state === 'playing') {
       e.preventDefault();
@@ -92,13 +102,9 @@ window.addEventListener('keydown', (e) => {
     } else if (state === 'gameover') {
       e.preventDefault();
       startGame();
+    } else if (state === 'paused') {
+      e.preventDefault();
     }
-  }
-  if (state === 'levelup') {
-    if (code === 'Digit1' || code === 'Numpad1') selectAugment(0);
-    if (code === 'Digit2' || code === 'Numpad2') selectAugment(1);
-    if (code === 'Digit3' || code === 'Numpad3') selectAugment(2);
-    return;
   }
   if (code === 'KeyP' || code === 'Escape') {
     if (state === 'playing') pauseGame();

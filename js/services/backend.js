@@ -437,3 +437,48 @@ async function recordAndFetchVisits(forceRefresh = false) {
     return fallback;
   }
 }
+
+function formatAugmentSummary(stacks) {
+  if (!stacks || typeof stacks !== 'object') return 'none';
+  const entries = Object.keys(stacks)
+    .filter((k) => Number(stacks[k]) > 0)
+    .sort()
+    .map((k) => `${k}:${Math.floor(Number(stacks[k]))}`);
+  return (entries.length > 0 ? entries.join(',') : 'none').slice(0, 200);
+}
+
+async function recordPlayLog({ mode, nickname, score: rawScore, wave: rawWave, durationSec, device, screen, augments }) {
+  if (!hasCloudConfig()) return { ok: false, reason: 'local' };
+
+  const cleanNick = sanitizeNickname(nickname) || '익명';
+  if (typeof containsBlockedWord === 'function' && containsBlockedWord(cleanNick)) {
+    return { ok: false, reason: 'blocked' };
+  }
+
+  try {
+    const { db, uid } = await ensureCloudSession();
+    const today = getKstDateString();
+    const serverTs = (firebase.database && firebase.database.ServerValue && firebase.database.ServerValue.TIMESTAMP)
+      ? firebase.database.ServerValue.TIMESTAMP
+      : Date.now();
+
+    const payload = {
+      uid,
+      nickname: cleanNick,
+      mode: mode === 'hard' ? 'hard' : 'normal',
+      score: Math.max(0, Math.floor(Number(rawScore) || 0)),
+      wave: Math.max(1, Math.floor(Number(rawWave) || 1)),
+      durationSec: Math.max(0, Math.round(Number(durationSec) || 0)),
+      device: device === 'mobile' ? 'mobile' : 'desktop',
+      screen: String(screen || '0x0').slice(0, 20),
+      augments: String(augments || 'none').slice(0, 200),
+      playedAt: serverTs
+    };
+
+    const logRef = db.ref(`playLogs/${today}`).push();
+    await withTimeout(logRef.set(payload), FETCH_TIMEOUT_MS);
+    return { ok: true, id: logRef.key };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'network' };
+  }
+}

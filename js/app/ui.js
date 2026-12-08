@@ -19,11 +19,19 @@ function returnToMenu() {
   refreshVisitStats(false);
 }
 
-// UI Button Listeners
-btnStart.addEventListener('click', () => startGame());
-btnRestart.addEventListener('click', () => startGame());
-btnPauseMenu.addEventListener('click', returnToMenu);
-btnResume.addEventListener('click', resumeGame);
+// UI Button Listeners (state-guarded so hidden buttons can never accidentally trigger)
+btnStart.addEventListener('click', () => {
+  if (state === 'start') startGame();
+});
+btnRestart.addEventListener('click', () => {
+  if (state === 'gameover') startGame();
+});
+btnPauseMenu.addEventListener('click', () => {
+  if (state === 'paused') returnToMenu();
+});
+btnResume.addEventListener('click', () => {
+  if (state === 'paused') resumeGame();
+});
 
 if (btnTutorialOk) {
   btnTutorialOk.addEventListener('click', confirmMobileTutorialAndStart);
@@ -32,15 +40,18 @@ if (btnTutorialOk) {
 btnToTitle.addEventListener('click', returnToMenu);
 
 btnPause.addEventListener('click', () => {
+  if (typeof blurActiveElement === 'function') blurActiveElement();
   if (state === 'playing') pauseGame();
   else if (state === 'paused') resumeGame();
 });
 
 btnNova.addEventListener('click', () => {
+  if (typeof blurActiveElement === 'function') blurActiveElement();
   triggerNova();
 });
 
 btnMute.addEventListener('click', () => {
+  if (typeof blurActiveElement === 'function') blurActiveElement();
   initAudio();
   isMuted = !isMuted;
   if (masterGain && audioCtx) {
