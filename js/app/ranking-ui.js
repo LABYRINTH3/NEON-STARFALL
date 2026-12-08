@@ -114,6 +114,12 @@ async function submitAndRenderGameOverRank(mode, nickname, finalScore, finalWave
   // Ignore stale response if player already restarted or left gameover
   if (seq !== gameOverRankSeq || state !== 'gameover') return;
 
+  if (result.bestScore > bestScore) {
+    bestScore = result.bestScore;
+    saveBest(bestScore, mode);
+    resBest.textContent = bestScore.toLocaleString();
+  }
+
   const isTop20 = result.runRank <= TOP_RANK_LIMIT;
   const bestIsTop20 = result.bestRank !== null && result.bestRank <= TOP_RANK_LIMIT;
   const modeLabel = getModeLabel(mode);
@@ -196,7 +202,10 @@ function renderRankingList(data) {
   } else {
     const rowsHtml = data.top20.map((entry, idx) => {
       const rank = idx + 1;
-      const isMe = Boolean(data.myKey && entry.key === data.myKey);
+      const isMe = Boolean(
+        (data.myNormNick && entry.normNick === data.myNormNick) ||
+        (data.myKey && entry.key === data.myKey)
+      );
       const badgeCls = rank <= 3 ? `rank-badge rank-${rank}` : 'rank-badge';
       const rankText = rank === 1 ? '1' : String(rank);
       const rowCls = [

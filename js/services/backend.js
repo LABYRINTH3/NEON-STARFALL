@@ -49,8 +49,12 @@ function hashStringHex(str) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
+function normalizeNickKey(nickname) {
+  return sanitizeNickname(nickname).toLowerCase();
+}
+
 function makeEntryKey(nickname, uidOverride = null) {
-  const norm = sanitizeNickname(nickname).toLowerCase();
+  const norm = normalizeNickKey(nickname);
   const ownerId = uidOverride || getClientId();
   return `${ownerId}_${hashStringHex(norm)}`;
 }
@@ -130,6 +134,7 @@ function normalizeEntry(key, raw) {
   if (!nickname) return null;
   return {
     key,
+    normNick: nickname.toLowerCase(),
     nickname,
     score: scoreVal,
     wave: waveVal,
@@ -144,32 +149,46 @@ function compareRankEntries(a, b) {
   return a.key.localeCompare(b.key);
 }
 
+// Deduplicate entries by normalized nickname, keeping only the highest-ranked record per nickname
 function entriesMapToSortedList(map) {
   if (!map || typeof map !== 'object') return [];
-  const list = [];
+  const bestByNick = new Map();
   const keys = Object.keys(map);
   for (let i = 0; i < keys.length; i++) {
     const item = normalizeEntry(keys[i], map[keys[i]]);
-    if (item) list.push(item);
+    if (!item) continue;
+    const prev = bestByNick.get(item.normNick);
+    if (!prev || compareRankEntries(item, prev) < 0) {
+      bestByNick.set(item.normNick, item);
+    }
   }
+  const list = Array.from(bestByNick.values());
   list.sort(compareRankEntries);
   return list;
 }
 
-function computeRankSummary(sortedList, myKey, runScore, runWave, updatedRecord) {
+function isBetterScore(scoreA, waveA, existing) {
+  if (!existing) return true;
+  if (scoreA !== existing.score) return scoreA > existing.score;
+  return waveA > existing.wave;
+}
+
+function findEntryByNickname(sortedList, normNick) {
+  if (!normNick) return { rank: null, entry: null };
+  for (let i = 0; i < sortedList.length; i++) {
+    if (sortedList[i].normNick === normNick) {
+      return { rank: i + 1, entry: sortedList[i] };
+    }
+  }
+  return { rank: null, entry: null };
+}
+
+function computeRankSummary(sortedList, myKey, myNormNick, runScore, runWave, updatedRecord) {
   const totalPlayers = sortedList.length;
   const top20 = sortedList.slice(0, TOP_RANK_LIMIT);
   const threshold20 = sortedList.length >= TOP_RANK_LIMIT ? sortedList[TOP_RANK_LIMIT - 1].score : 0;
 
-  let bestRank = null;
-  let bestEntry = null;
-  for (let i = 0; i < sortedList.length; i++) {
-    if (sortedList[i].key === myKey) {
-      bestRank = i + 1;
-      bestEntry = sortedList[i];
-      break;
-    }
-  }
+  const { rank: bestRank, entry: bestEntry } = findEntryByNickname(sortedList, myNormNick);
 
   let runRank;
   if (updatedRecord && bestRank !== null) {
@@ -178,7 +197,7 @@ function computeRankSummary(sortedList, myKey, runScore, runWave, updatedRecord)
     let higher = 0;
     for (let i = 0; i < sortedList.length; i++) {
       const e = sortedList[i];
-      if (e.key === myKey) continue;
+      if (e.normNick === myNormNick) continue;
       if (e.score > runScore || (e.score === runScore && e.wave >= runWave)) {
         higher++;
       }
@@ -194,19 +213,22 @@ function computeRankSummary(sortedList, myKey, runScore, runWave, updatedRecord)
     runRank,
     updatedRecord,
     threshold20,
-    myKey
+    myKey: bestEntry ? bestEntry.key : myKey,
+    myNormNick
   };
 }
 
 function submitScoreLocal(mode, nickname, finalScore, finalWave) {
   const cleanNick = sanitizeNickname(nickname) || '익명';
+  const normNick = normalizeNickKey(cleanNick);
   const cleanScore = Math.max(0, Math.floor(finalScore));
   const cleanWave = Math.max(1, Math.floor(finalWave));
   const myKey = makeEntryKey(cleanNick);
 
   const map = loadLocalRankings(mode);
-  const existing = normalizeEntry(myKey, map[myKey]);
-  const updatedRecord = !existing || cleanScore > existing.score || (cleanScore === existing.score && cleanWave > existing.wave);
+  const beforeSorted = entriesMapToSortedList(map);
+  const { entry: existingBest } = findEntryByNickname(beforeSorted, normNick);
+  const updatedRecord = isBetterScore(cleanScore, cleanWave, existingBest);
 
   if (updatedRecord) {
     map[myKey] = {
@@ -220,7 +242,7 @@ function submitScoreLocal(mode, nickname, finalScore, finalWave) {
 
   const sorted = entriesMapToSortedList(map);
   return {
-    ...computeRankSummary(sorted, myKey, cleanScore, cleanWave, updatedRecord),
+    ...computeRankSummary(sorted, myKey, normNick, cleanScore, cleanWave, updatedRecord),
     source: 'local'
   };
 }
@@ -228,19 +250,8 @@ function submitScoreLocal(mode, nickname, finalScore, finalWave) {
 function fetchRankingsLocal(mode, currentNickname) {
   const map = loadLocalRankings(mode);
   const sorted = entriesMapToSortedList(map);
-  const myKey = currentNickname ? makeEntryKey(currentNickname) : null;
-
-  let myRank = null;
-  let myEntry = null;
-  if (myKey) {
-    for (let i = 0; i < sorted.length; i++) {
-      if (sorted[i].key === myKey) {
-        myRank = i + 1;
-        myEntry = sorted[i];
-        break;
-      }
-    }
-  }
+  const normNick = normalizeNickKey(currentNickname);
+  const { rank: myRank, entry: myEntry } = findEntryByNickname(sorted, normNick);
 
   return {
     mode,
@@ -248,7 +259,8 @@ function fetchRankingsLocal(mode, currentNickname) {
     totalPlayers: sorted.length,
     myRank,
     myEntry,
-    myKey,
+    myKey: myEntry ? myEntry.key : (currentNickname ? makeEntryKey(currentNickname) : null),
+    myNormNick: normNick || null,
     source: 'local'
   };
 }
@@ -259,6 +271,7 @@ async function submitScoreAndGetRank({ mode, nickname, score: rawScore, wave: ra
   if (typeof containsBlockedWord === 'function' && containsBlockedWord(cleanNick)) {
     throw new Error('blocked-nickname');
   }
+  const normNick = normalizeNickKey(cleanNick);
   const cleanScore = Math.max(0, Math.floor(rawScore));
   const cleanWave = Math.max(1, Math.floor(rawWave));
 
@@ -272,28 +285,36 @@ async function submitScoreAndGetRank({ mode, nickname, score: rawScore, wave: ra
   try {
     const { db, uid } = await ensureCloudSession();
     const myKey = makeEntryKey(cleanNick, uid);
-    const entryRef = db.ref(`rankings/${cleanMode}/${myKey}`);
+    const modeRef = db.ref(`rankings/${cleanMode}`);
 
-    const existingSnap = await withTimeout(entryRef.once('value'), FETCH_TIMEOUT_MS);
-    const existing = normalizeEntry(myKey, existingSnap.val());
+    const beforeSnap = await withTimeout(modeRef.once('value'), FETCH_TIMEOUT_MS);
+    const beforeMap = beforeSnap.val() || {};
+    const beforeSorted = entriesMapToSortedList(beforeMap);
+    const { entry: existingBest } = findEntryByNickname(beforeSorted, normNick);
+    const existingMyKey = normalizeEntry(myKey, beforeMap[myKey]);
 
-    const updatedRecord = !existing || cleanScore > existing.score || (cleanScore === existing.score && cleanWave > existing.wave);
-    if (updatedRecord) {
+    const updatedRecord = isBetterScore(cleanScore, cleanWave, existingBest);
+    if (updatedRecord && isBetterScore(cleanScore, cleanWave, existingMyKey)) {
       const serverTs = (firebase.database && firebase.database.ServerValue && firebase.database.ServerValue.TIMESTAMP)
         ? firebase.database.ServerValue.TIMESTAMP
         : Date.now();
-      await withTimeout(entryRef.set({
+      await withTimeout(db.ref(`rankings/${cleanMode}/${myKey}`).set({
         nickname: cleanNick,
         score: cleanScore,
         wave: cleanWave,
         updatedAt: serverTs
       }), FETCH_TIMEOUT_MS);
+
+      const afterSnap = await withTimeout(modeRef.once('value'), FETCH_TIMEOUT_MS);
+      const afterSorted = entriesMapToSortedList(afterSnap.val());
+      return {
+        ...computeRankSummary(afterSorted, myKey, normNick, cleanScore, cleanWave, true),
+        source: 'cloud'
+      };
     }
 
-    const allSnap = await withTimeout(db.ref(`rankings/${cleanMode}`).once('value'), FETCH_TIMEOUT_MS);
-    const sorted = entriesMapToSortedList(allSnap.val());
     return {
-      ...computeRankSummary(sorted, myKey, cleanScore, cleanWave, updatedRecord),
+      ...computeRankSummary(beforeSorted, myKey, normNick, cleanScore, cleanWave, false),
       source: 'cloud'
     };
   } catch (err) {
@@ -315,19 +336,8 @@ async function fetchTopRankings(mode, currentNickname = '') {
     const { db, uid } = await ensureCloudSession();
     const allSnap = await withTimeout(db.ref(`rankings/${cleanMode}`).once('value'), FETCH_TIMEOUT_MS);
     const sorted = entriesMapToSortedList(allSnap.val());
-    const myKey = currentNickname ? makeEntryKey(currentNickname, uid) : null;
-
-    let myRank = null;
-    let myEntry = null;
-    if (myKey) {
-      for (let i = 0; i < sorted.length; i++) {
-        if (sorted[i].key === myKey) {
-          myRank = i + 1;
-          myEntry = sorted[i];
-          break;
-        }
-      }
-    }
+    const normNick = normalizeNickKey(currentNickname);
+    const { rank: myRank, entry: myEntry } = findEntryByNickname(sorted, normNick);
 
     return {
       mode: cleanMode,
@@ -335,7 +345,8 @@ async function fetchTopRankings(mode, currentNickname = '') {
       totalPlayers: sorted.length,
       myRank,
       myEntry,
-      myKey,
+      myKey: myEntry ? myEntry.key : (currentNickname ? makeEntryKey(currentNickname, uid) : null),
+      myNormNick: normNick || null,
       source: 'cloud'
     };
   } catch (err) {
