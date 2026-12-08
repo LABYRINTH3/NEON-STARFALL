@@ -94,13 +94,9 @@ function startGame(skipTutorial = false) {
   vortexSpawnTimer = (isHard ? 11.5 : 19.0) / Math.sqrt(areaScale);
   powerupSpawnTimer = 11;
 
-  // Rebuild shield pips
-  hudShields.innerHTML = '';
-  for (let i = 0; i < maxShields; i++) {
-    const pip = document.createElement('div');
-    pip.className = 'shield-pip active';
-    hudShields.appendChild(pip);
-  }
+  // Rebuild shield pips & reset HUD dirty cache
+  rebuildShieldPips();
+  if (typeof resetHudCache === 'function') resetHudCache();
 
   state = 'playing';
   overlayStart.classList.add('hidden');

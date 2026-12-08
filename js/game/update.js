@@ -28,12 +28,13 @@ function update(dt) {
   if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.4);
 
   // Update particles & shockwaves even on gameover so explosion plays out
+  const particleDrag = Math.pow(0.25, dt);
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vx *= Math.pow(0.25, dt);
-    p.vy *= Math.pow(0.25, dt);
+    p.vx *= particleDrag;
+    p.vy *= particleDrag;
     p.life -= dt;
     if (p.life <= 0) particles.splice(i, 1);
   }
@@ -329,8 +330,26 @@ function update(dt) {
     }
   }
 
-  // Update Hazards
+  // Update Hazards (precompute per-frame constants outside loop)
   const hazardTimeScale = overdriveTimer > 0 ? 0.68 : 1.0;
+  const splitterDrag = Math.pow(0.15, dt);
+  const chronoLv = getAug('chrono_field');
+  const cRadSq = chronoLv > 0 ? Math.pow(100 + chronoLv * 15, 2) : 0;
+  const chronoSlowMult = chronoLv === 1 ? 0.88 : (chronoLv === 2 ? 0.80 : 0.74);
+
+  const orbCount = getAug('orbital');
+  let orbX0 = 0, orbY0 = 0, orbX1 = 0, orbY1 = 0;
+  if (orbCount > 0) {
+    const orbitR = 46;
+    orbX0 = player.x + Math.cos(orbitAngle) * orbitR;
+    orbY0 = player.y + Math.sin(orbitAngle) * orbitR;
+    if (orbCount > 1) {
+      const oa1 = orbitAngle + Math.PI;
+      orbX1 = player.x + Math.cos(oa1) * orbitR;
+      orbY1 = player.y + Math.sin(oa1) * orbitR;
+    }
+  }
+
   for (let i = hazards.length - 1; i >= 0; i--) {
     if (i >= hazards.length) {
       i = hazards.length - 1;
@@ -354,8 +373,8 @@ function update(dt) {
         h.x += h.vx * dt * hazardTimeScale;
         h.y += h.vy * dt * hazardTimeScale;
       } else {
-        h.vx *= Math.pow(0.15, dt);
-        h.vy *= Math.pow(0.15, dt);
+        h.vx *= splitterDrag;
+        h.vy *= splitterDrag;
         h.x += h.vx * dt;
         h.y += h.vy * dt;
       }
@@ -406,14 +425,13 @@ function update(dt) {
       }
     }
 
-    // Chrono Field augment (balanced: 12% / 20% / 26% slow in modest aura)
+    // Chrono Field augment (squared distance check — zero sqrt)
     let localTimeScale = hazardTimeScale;
-    const chronoLv = getAug('chrono_field');
     if (chronoLv > 0) {
-      const cRad = 100 + chronoLv * 15;
-      const slowPct = chronoLv === 1 ? 0.12 : (chronoLv === 2 ? 0.20 : 0.26);
-      if (Math.hypot(h.x - player.x, h.y - player.y) < cRad) {
-        localTimeScale *= (1 - slowPct);
+      const cdx = h.x - player.x;
+      const cdy = h.y - player.y;
+      if (cdx * cdx + cdy * cdy < cRadSq) {
+        localTimeScale *= chronoSlowMult;
       }
     }
 
@@ -426,17 +444,18 @@ function update(dt) {
       h.y -= h.vy * dt * diffScale;
     }
 
-    // Orbital Sentinel augment (balanced: 3.2s recharge per satellite, only intercepts meteors & bolts)
-    const orbCount = getAug('orbital');
+    // Orbital Sentinel augment (precomputed satellite coords + squared distance)
     if (orbCount > 0 && (h.type === 'meteor' || h.type === 'bolt')) {
       let intercepted = false;
-      const orbitR = 46;
+      const hitR = h.r + 9;
+      const hitRSq = hitR * hitR;
       for (let oi = 0; oi < orbCount; oi++) {
         if (orbitalCooldowns[oi] > 0) continue;
-        const oa = orbitAngle + (oi / orbCount) * Math.PI * 2;
-        const ox = player.x + Math.cos(oa) * orbitR;
-        const oy = player.y + Math.sin(oa) * orbitR;
-        if (Math.hypot(h.x - ox, h.y - oy) < h.r + 9) {
+        const ox = oi === 0 ? orbX0 : orbX1;
+        const oy = oi === 0 ? orbY0 : orbY1;
+        const odx = h.x - ox;
+        const ody = h.y - oy;
+        if (odx * odx + ody * ody < hitRSq) {
           orbitalCooldowns[oi] = 3.2;
           spawnParticles(h.x, h.y, '#34d399', 12, 50, 180, 2, 4);
           addShockwave(h.x, h.y, 44, '#34d399', 2);
@@ -450,8 +469,8 @@ function update(dt) {
       if (intercepted) continue;
     }
 
-    // Subtle ember trail
-    if (Math.random() < 0.25) {
+    // Subtle ember trail (skip when particles are near cap)
+    if (particles.length < MAX_PARTICLES - 20 && Math.random() < 0.22) {
       particles.push({
         x: h.x + (Math.random() - 0.5) * h.r * 0.8,
         y: h.y + (Math.random() - 0.5) * h.r * 0.8,
@@ -464,9 +483,11 @@ function update(dt) {
       });
     }
 
-    // Collision with Player
-    const dist = Math.hypot(player.x - h.x, player.y - h.y);
-    if (dist < player.radius + h.r * 0.82) {
+    // Collision with Player (squared distance check)
+    const pdx = player.x - h.x;
+    const pdy = player.y - h.y;
+    const colR = player.radius + h.r * 0.82;
+    if (pdx * pdx + pdy * pdy < colR * colR) {
       if (player.invuln <= 0) {
         hazards.splice(i, 1);
         damagePlayer('SHIELD HIT!');

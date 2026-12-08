@@ -1,31 +1,79 @@
-/* NEON STARFALL | js/game/hud.js | HUD refresh: updateHUD() */
+/* NEON STARFALL | js/game/hud.js | Dirty-checked HUD refresh: updateHUD() */
+
+const hudCache = {
+  score: -1,
+  combo: -1,
+  wave: -1,
+  xpHalfPct: -1,
+  shields: -1,
+  maxShields: -1,
+  novaPct: -1,
+  novaReady: null
+};
+
+function resetHudCache() {
+  hudCache.score = -1;
+  hudCache.combo = -1;
+  hudCache.wave = -1;
+  hudCache.xpHalfPct = -1;
+  hudCache.shields = -1;
+  hudCache.maxShields = -1;
+  hudCache.novaPct = -1;
+  hudCache.novaReady = null;
+}
 
 function updateHUD() {
-  hudScore.textContent = Math.floor(score).toLocaleString();
-  hudCombo.textContent = `x${combo}`;
-  hudWave.textContent = String(wave);
-  const xpPct = Math.min(100, Math.max(0, (xp / Math.max(1, xpToNext)) * 100));
-  hudXpBar.style.width = `${xpPct}%`;
+  const scoreInt = Math.floor(score);
+  if (scoreInt !== hudCache.score) {
+    hudCache.score = scoreInt;
+    hudScore.textContent = scoreInt.toLocaleString();
+  }
 
-  const pips = hudShields.children;
-  for (let i = 0; i < pips.length; i++) {
-    if (i < shields) {
-      pips[i].classList.add('active');
-    } else {
-      pips[i].classList.remove('active');
+  if (combo !== hudCache.combo) {
+    hudCache.combo = combo;
+    hudCombo.textContent = `x${combo}`;
+  }
+
+  if (wave !== hudCache.wave) {
+    hudCache.wave = wave;
+    hudWave.textContent = String(wave);
+  }
+
+  const xpHalfPct = Math.round(Math.min(100, Math.max(0, (xp / Math.max(1, xpToNext)) * 100)) * 2);
+  if (xpHalfPct !== hudCache.xpHalfPct) {
+    hudCache.xpHalfPct = xpHalfPct;
+    hudXpBar.style.width = `${xpHalfPct * 0.5}%`;
+  }
+
+  if (shields !== hudCache.shields || maxShields !== hudCache.maxShields) {
+    hudCache.shields = shields;
+    hudCache.maxShields = maxShields;
+    const pips = hudShields.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('active', i < shields);
     }
   }
 
   const pct = Math.min(100, Math.floor(novaCharge));
-  novaBar.style.width = `${pct}%`;
-  if (pct >= 100) {
-    novaStatus.textContent = 'READY!';
-    novaStatus.classList.add('ready');
-    btnNova.classList.add('ready');
-  } else {
-    novaStatus.textContent = `${pct}%`;
-    novaStatus.classList.remove('ready');
-    btnNova.classList.remove('ready');
+  if (pct !== hudCache.novaPct) {
+    hudCache.novaPct = pct;
+    novaBar.style.width = `${pct}%`;
+    const isReady = pct >= 100;
+    if (isReady) {
+      if (hudCache.novaReady !== true) {
+        hudCache.novaReady = true;
+        novaStatus.textContent = 'READY!';
+        novaStatus.classList.add('ready');
+        btnNova.classList.add('ready');
+      }
+    } else {
+      novaStatus.textContent = `${pct}%`;
+      if (hudCache.novaReady !== false) {
+        hudCache.novaReady = false;
+        novaStatus.classList.remove('ready');
+        btnNova.classList.remove('ready');
+      }
+    }
   }
 
   updateOwnedAugmentsStatus();

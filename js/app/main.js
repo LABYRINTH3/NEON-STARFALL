@@ -5,6 +5,12 @@ window.addEventListener('resize', () => {
   syncMobileControlHints();
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state === 'playing') {
+    pauseGame();
+  }
+});
+
 window.onload = () => {
   resizeCanvas();
   syncMobileControlHints();

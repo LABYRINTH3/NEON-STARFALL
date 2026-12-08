@@ -83,13 +83,13 @@ function spawnHazard() {
       vy = baseSpeed * (0.85 + Math.random() * 0.4);
     }
 
-    // Jagged polygon vertices
+    // Precompute jagged polygon vertices (vx, vy) once at spawn
     const sides = 7 + Math.floor(Math.random() * 3);
     const verts = [];
     for (let i = 0; i < sides; i++) {
       const ang = (i / sides) * Math.PI * 2;
       const dist = r * (0.72 + Math.random() * 0.36);
-      verts.push({ ang, dist });
+      verts.push({ x: Math.cos(ang) * dist, y: Math.sin(ang) * dist });
     }
 
     hazards.push({
