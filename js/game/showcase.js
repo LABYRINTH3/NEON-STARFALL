@@ -115,7 +115,7 @@ function spawnShowcaseHazard(forcedType = null, initialPos = null) {
     rot: Math.random() * Math.PI * 2,
     rotSpeed: (Math.random() - 0.5) * 2.6,
     verts: makeShowcaseMeteorVerts(r),
-    color: Math.random() < 0.5 ? '#fb7185' : '#fb923c'
+    color: Math.random() < 0.5 ? '#fb7185' : '#ff5a36'
   });
 }
 
@@ -408,8 +408,9 @@ function updateStartShowcase(dt) {
     showcaseState.vortexTimer = 11.5 + Math.random() * 3.5;
   }
 
-  // Update showcase orbs (magnetic pull & silent collection sparkles)
+  // Update showcase orbs (velocity-steering magnetic pull & silent collection sparkles)
   const magRange = 135;
+  const magSteer = 1 - Math.exp(-dt * 9.5);
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.rot += o.rotSpeed * dt;
@@ -417,15 +418,15 @@ function updateStartShowcase(dt) {
     const dy = player.y - o.y;
     const dist = Math.hypot(dx, dy);
     if (dist < magRange && dist > 1) {
-      const pull = 300 * (1 - dist / magRange);
-      o.vx += (dx / dist) * pull * dt * 3.8;
-      o.vy += (dy / dist) * pull * dt * 3.8;
+      const pullSpeed = 420 * (0.45 + 0.55 * (1 - dist / magRange));
+      o.vx += ((dx / dist) * pullSpeed - o.vx) * magSteer;
+      o.vy += ((dy / dist) * pullSpeed - o.vy) * magSteer;
     }
     o.x += o.vx * dt;
     o.y += o.vy * dt;
 
-    if (dist < player.radius + o.r + 8) {
-      const col = o.golden ? '#fbbf24' : '#22d3ee';
+    if (Math.hypot(player.x - o.x, player.y - o.y) < player.radius + o.r + 8) {
+      const col = o.golden ? '#fde047' : '#22d3ee';
       spawnParticles(o.x, o.y, col, o.golden ? 14 : 9, 45, 160, 1.6, 3.4);
       addShockwave(o.x, o.y, o.golden ? 54 : 36, col, 2.2);
       orbs.splice(i, 1);

@@ -108,19 +108,23 @@ function update(dt) {
   }
   if (pointer.augmentInvuln) {
     pointer.augmentInvulnElapsed += dt;
-    if (pointer.awaitingOffset) {
+    if (!pointer.active) {
+      // User hasn't moved mouse / touched screen yet -> expire AFK invuln cleanly
       pointer.augmentIdleTimer += dt;
       if (pointer.augmentIdleTimer >= 0.85) {
         pointer.augmentInvuln = false;
       }
-    } else if (pointer.augmentInvulnElapsed >= 2.2) {
+    } else if (pointer.augmentInvulnElapsed >= 2.0) {
+      // Hard safety cap against extreme exploit attempts
       pointer.augmentInvuln = false;
+      pointer.softCatchupActive = false;
     }
   }
 
   // Player Movement (Keyboard or Pointer)
   const pad = 22;
   const prevX = player.x;
+  const prevY = player.y;
   const kbX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const kbY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
 
@@ -138,122 +142,69 @@ function update(dt) {
     player.x += player.vx * dt;
     player.y += player.vy * dt;
   } else if (pointer.active) {
-    const moveDx = pointer.x - pointer.prevX;
-    const moveDy = pointer.y - pointer.prevY;
-    const moveDist = Math.hypot(moveDx, moveDy);
-    pointer.prevX = pointer.x;
-    pointer.prevY = pointer.y;
+    const targetX = Math.max(pad, Math.min(width - pad, pointer.x));
+    const targetY = Math.max(pad, Math.min(height - pad, pointer.y));
+    const dx = targetX - player.x;
+    const dy = targetY - player.y;
+    const dist = Math.hypot(dx, dy);
 
-    let offDist = Math.hypot(pointer.offsetX, pointer.offsetY);
-    let prox = 0;
-    if (offDist > 0.5) {
-      const safeDt = Math.max(0.001, dt);
-      const instVx = moveDx / safeDt;
-      const instVy = moveDy / safeDt;
-      const velBlend = 1 - Math.exp(-dt * 24);
-      pointer.velX += (instVx - pointer.velX) * velBlend;
-      pointer.velY += (instVy - pointer.velY) * velBlend;
-      const smoothSpeed = Math.hypot(pointer.velX, pointer.velY);
-      const baseDist = Math.max(24, pointer.initOffDist || offDist);
-      prox = Math.max(0, Math.min(1, 1 - offDist / baseDist));
+    if (pointer.softCatchupActive) {
+      pointer.softCatchupElapsed += dt;
+      const dur = Math.max(0.4, pointer.softCatchupDuration || 0.72);
+      const u = Math.min(1, pointer.softCatchupElapsed / dur);
+      const baseDist = Math.max(24, pointer.initCatchupDist || dist);
+      const prox = Math.max(0, Math.min(1, 1 - dist / baseDist));
 
-      if (offDist <= 10) {
-        const settle = Math.exp(-22 * dt);
-        pointer.offsetX *= settle;
-        pointer.offsetY *= settle;
-        offDist = Math.hypot(pointer.offsetX, pointer.offsetY);
-        if (offDist <= 2) {
-          pointer.offsetX = 0;
-          pointer.offsetY = 0;
-          offDist = 0;
-          pointer.pullSpeed = 0;
-          pointer.augmentInvuln = false;
-        }
-      } else if (moveDist > 0.05 || smoothSpeed > 28) {
-        pointer.augmentIdleTimer = 0;
-        pointer.mergeElapsed += dt;
+      // Smoothly ramp from normal flight speed (~480px/s) up as time & proximity grow,
+      // accelerating noticeably near the cursor so circling cannot stall arrival
+      const baseFlight = (overdriveTimer > 0 ? 560 : 480) * (1 + getAug('thrusters') * 0.08);
+      const maxSpeed = baseFlight + 1250 * (u * u) + 950 * (prox * prox);
+      const lerpRate = 15 + 22 * (prox * prox);
+      const lerp = 1 - Math.exp(-lerpRate * dt);
 
-        const ux = pointer.offsetX / offDist;
-        const uy = pointer.offsetY / offDist;
-        // Positive velAlong means cursor is moving toward the ship
-        const velAlong = pointer.velX * ux + pointer.velY * uy;
-        const velPerp = Math.hypot(pointer.velX - velAlong * ux, pointer.velY - velAlong * uy);
+      let stepX = dx * lerp;
+      let stepY = dy * lerp;
+      const stepDist = Math.hypot(stepX, stepY);
+      const maxStep = maxSpeed * dt;
+      if (stepDist > maxStep && stepDist > 0) {
+        const s = maxStep / stepDist;
+        stepX *= s;
+        stepY *= s;
+      }
 
-        // Proximity-escalating magnetic acceleration:
-        // Starts gently (prox ~ 0) for relative dodge feel, then accelerates sharply
-        // as ship approaches cursor (and with elapsed merge time) so spinning in circles
-        // cannot stall arrival or farm infinite invulnerability.
-        const proxAccel = 460 + 3200 * (prox * prox) + 1100 * pointer.mergeElapsed;
-        pointer.pullSpeed = Math.min(3200, pointer.pullSpeed + proxAccel * dt);
-        const magShrink = pointer.pullSpeed * dt;
+      player.x += stepX;
+      player.y += stepY;
 
-        let shrink = magShrink;
-        if (velAlong > 0 && velAlong > velPerp * 0.55) {
-          // Cursor moving directly toward ship: absorb approach without reversing ship,
-          // then let magnetic acceleration finish cleanly when close.
-          const towardRatio = 0.55 + 0.32 * prox;
-          const approachShrink = velAlong * towardRatio * dt;
-          const maxSafe = (velAlong * 0.88 + velPerp * 0.55) * dt;
-          shrink = prox > 0.72
-            ? Math.max(approachShrink, magShrink)
-            : Math.min(maxSafe, Math.max(approachShrink, magShrink));
-        }
-
-        shrink = Math.min(offDist, Math.max(0, shrink));
-        const nextOffDist = offDist - shrink;
-        const nextScale = nextOffDist / offDist;
-        pointer.offsetX *= nextScale;
-        pointer.offsetY *= nextScale;
-        offDist = nextOffDist;
-        if (offDist <= 4) {
-          pointer.offsetX = 0;
-          pointer.offsetY = 0;
-          offDist = 0;
-          pointer.pullSpeed = 0;
-          pointer.augmentInvuln = false;
-        }
-      } else if (pointer.augmentInvuln) {
-        // Mouse stopped mid-merge: hold ship still (zero drift) but expire AFK invuln cleanly
-        pointer.pullSpeed *= Math.exp(-10 * dt);
-        pointer.augmentIdleTimer += dt;
-        if (pointer.augmentIdleTimer >= 0.35) {
-          pointer.augmentInvuln = false;
-        }
+      if (pointer.softCatchupElapsed >= dur) {
+        pointer.softCatchupActive = false;
       }
     } else {
-      if (pointer.offsetX !== 0 || pointer.offsetY !== 0) {
-        pointer.offsetX = 0;
-        pointer.offsetY = 0;
-      }
-      pointer.pullSpeed = 0;
+      // Standard responsive pointer follow; if post-augment invuln is still pending (e.g. fast circling),
+      // escalate tracking stiffness aggressively so ship locks straight onto the cursor
+      let lerpRate = 15;
       if (pointer.augmentInvuln) {
-        pointer.augmentInvuln = false;
+        const extra = Math.max(0, pointer.augmentInvulnElapsed - (pointer.softCatchupDuration || 0.72));
+        lerpRate = 15 + 35 + extra * 140;
       }
+      const lerp = 1 - Math.exp(-lerpRate * dt);
+      player.x += dx * lerp;
+      player.y += dy * lerp;
     }
 
-    const rawTargetX = pointer.x + pointer.offsetX;
-    const rawTargetY = pointer.y + pointer.offsetY;
-    const targetX = Math.max(pad, Math.min(width - pad, rawTargetX));
-    const targetY = Math.max(pad, Math.min(height - pad, rawTargetY));
+    const safeDt = Math.max(0.001, dt);
+    player.vx = (player.x - prevX) / safeDt;
+    player.vy = (player.y - prevY) / safeDt;
 
-    // Clamp offset at screen bounds so dodging against edges never creates deadzone
-    if (pointer.offsetX !== 0 || pointer.offsetY !== 0) {
-      pointer.offsetX = targetX - pointer.x;
-      pointer.offsetY = targetY - pointer.y;
-      if (Math.hypot(pointer.offsetX, pointer.offsetY) <= 4) {
-        pointer.offsetX = 0;
-        pointer.offsetY = 0;
-        pointer.pullSpeed = 0;
+    // Arrival check: once ship reaches cursor, end soft catch-up & post-augment invulnerability immediately
+    if (pointer.softCatchupActive || pointer.augmentInvuln) {
+      const remDist = Math.hypot(targetX - player.x, targetY - player.y);
+      const arriveDist = typeof POINTER_ARRIVAL_DIST === 'number' ? POINTER_ARRIVAL_DIST : 20;
+      if (remDist <= arriveDist) {
+        pointer.softCatchupActive = false;
         pointer.augmentInvuln = false;
+        pointer.initCatchupDist = 0;
       }
     }
-
-    // Increase follow stiffness as ship nears cursor so fast spinning cannot keep ship lagging behind
-    const lerpRate = (offDist > 0.5 || pointer.augmentInvuln) ? (15 + 30 * prox * prox) : 15;
-    const lerp = 1 - Math.exp(-lerpRate * dt);
-    player.x += (targetX - player.x) * lerp;
-    player.y += (targetY - player.y) * lerp;
-    player.vx = (player.x - prevX) / Math.max(0.001, dt);
   } else {
     player.vx *= Math.pow(0.05, dt);
     player.vy *= Math.pow(0.05, dt);
@@ -335,9 +286,11 @@ function update(dt) {
     }
   }
 
-  // Update Orbs
+  // Update Orbs (velocity-steering magnet: damps tangential drift so orbs snap in cleanly without orbiting)
   const magMult = 1 + getAug('magnet') * 0.25;
   const magnetRange = (overdriveTimer > 0 ? 210 : 104) * magMult;
+  const magBaseSpeed = (overdriveTimer > 0 ? 640 : 420) * magMult;
+  const magSteer = 1 - Math.exp(-dt * (overdriveTimer > 0 ? 14 : 9.5) * magMult);
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.rot += o.rotSpeed * dt;
@@ -347,16 +300,18 @@ function update(dt) {
     const dist = Math.hypot(dx, dy);
 
     if (dist < magnetRange && dist > 1) {
-      const pull = (overdriveTimer > 0 ? 560 : 300) * magMult * (1 - dist / magnetRange);
-      o.vx += (dx / dist) * pull * dt * 4;
-      o.vy += (dy / dist) * pull * dt * 4;
+      const pullSpeed = magBaseSpeed * (0.45 + 0.55 * (1 - dist / magnetRange));
+      const desiredVx = (dx / dist) * pullSpeed;
+      const desiredVy = (dy / dist) * pullSpeed;
+      o.vx += (desiredVx - o.vx) * magSteer;
+      o.vy += (desiredVy - o.vy) * magSteer;
     }
 
     o.x += o.vx * dt;
     o.y += o.vy * dt;
 
     // Collect
-    if (dist < player.radius + o.r + 7) {
+    if (Math.hypot(player.x - o.x, player.y - o.y) < player.radius + o.r + 7) {
       const scoreMult = 1 + getAug('combo_master') * 0.2;
       const pts = Math.round((o.golden ? 150 : 50) * combo * scoreMult);
       score += pts;
@@ -365,7 +320,7 @@ function update(dt) {
       novaCharge = Math.min(100, novaCharge + (o.golden ? 22 : 11));
 
       sfxCollect(combo, o.golden);
-      const col = o.golden ? '#fbbf24' : '#22d3ee';
+      const col = o.golden ? '#fde047' : '#22d3ee';
       spawnParticles(o.x, o.y, col, o.golden ? 18 : 11, 50, 190, 1.8, 3.8);
       addShockwave(o.x, o.y, o.golden ? 65 : 42, col, 2.5);
       addFloatText(o.x, o.y - 10, `+${pts}`, col, o.golden ? 17 : 14);
@@ -397,9 +352,9 @@ function update(dt) {
       } else {
         overdriveTimer = 6.0 + getAug('overdrive_ext') * 1.5;
         novaCharge = Math.min(100, novaCharge + 30);
-        addFloatText(p.x, p.y - 14, 'MAGNET OVERDRIVE!', '#fbbf24', 16);
-        spawnParticles(p.x, p.y, '#fbbf24', 22, 60, 240, 2, 4.5);
-        addShockwave(p.x, p.y, 110, '#fbbf24', 3.5);
+        addFloatText(p.x, p.y - 14, 'MAGNET OVERDRIVE!', '#fde047', 16);
+        spawnParticles(p.x, p.y, '#fde047', 22, 60, 240, 2, 4.5);
+        addShockwave(p.x, p.y, 110, '#fde047', 3.5);
       }
       powerups.splice(i, 1);
       continue;
@@ -499,14 +454,86 @@ function update(dt) {
     const h = hazards[i];
     if (!h) continue;
     if (h.type === 'seeker') {
-      const dx = player.x - h.x;
-      const dy = player.y - h.y;
-      const dist = Math.max(1, Math.hypot(dx, dy));
-      const desiredVx = (dx / dist) * h.speed;
-      const desiredVy = (dy / dist) * h.speed;
-      const seekerTurn = isHard ? 2.0 : 1.8;
-      h.vx += (desiredVx - h.vx) * Math.min(1, dt * seekerTurn);
-      h.vy += (desiredVy - h.vy) * Math.min(1, dt * seekerTurn);
+      if (h.life !== undefined && !h.exiting) {
+        h.life -= dt * hazardTimeScale;
+        if (h.life <= 0) {
+          h.exiting = true;
+          h.exitTimer = 0;
+          const curSpd = Math.hypot(h.vx, h.vy);
+          let dirX, dirY;
+          if (curSpd > 20) {
+            dirX = h.vx / curSpd;
+            dirY = h.vy / curSpd;
+          } else {
+            const outX = h.x - width * 0.5;
+            const outY = h.y - height * 0.5;
+            const outLen = Math.max(1, Math.hypot(outX, outY));
+            dirX = outX / outLen;
+            dirY = outY / outLen;
+          }
+          // Peel smoothly away from the player's side so break-off looks natural
+          const cross = dirX * (player.y - h.y) - dirY * (player.x - h.x);
+          const peelAng = (cross >= 0 ? -1 : 1) * (0.22 + Math.random() * 0.18);
+          const cosP = Math.cos(peelAng);
+          const sinP = Math.sin(peelAng);
+          const exitSpeed = h.speed * 1.42;
+          h.exitVx = (dirX * cosP - dirY * sinP) * exitSpeed;
+          h.exitVy = (dirX * sinP + dirY * cosP) * exitSpeed;
+        }
+      }
+
+      if (h.exiting) {
+        h.exitTimer = (h.exitTimer || 0) + dt;
+        const exitSteer = Math.min(1, dt * 3.4);
+        h.vx += (h.exitVx - h.vx) * exitSteer;
+        h.vy += (h.exitVy - h.vy) * exitSteer;
+        if (h.exitTimer > 3.8) {
+          // Safety outward acceleration so exiting seekers never linger on wide screens
+          const outX = h.x - width * 0.5;
+          const outY = h.y - height * 0.5;
+          const outLen = Math.max(1, Math.hypot(outX, outY));
+          h.vx += (outX / outLen) * 340 * dt;
+          h.vy += (outY / outLen) * 340 * dt;
+        }
+      } else {
+        // Individualized pursuit: mild predictive lead + flank angle + subtle S-weave (tapers near player)
+        const lead = h.leadTime || 0;
+        const pvx = Math.max(-520, Math.min(520, player.vx || 0));
+        const pvy = Math.max(-520, Math.min(520, player.vy || 0));
+        const aimX = player.x + pvx * lead;
+        const aimY = player.y + pvy * lead;
+        const dx = aimX - h.x;
+        const dy = aimY - h.y;
+        const dist = Math.max(1, Math.hypot(dx, dy));
+        const farFactor = Math.max(0, Math.min(1, (dist - 85) / 150));
+
+        h.weavePhase = (h.weavePhase || 0) + dt * (h.weaveFreq || 3.0) * hazardTimeScale;
+        const angleOffset =
+          ((h.flankAngle || 0) + Math.sin(h.weavePhase) * (h.weaveAmp || 0)) * farFactor;
+
+        const baseAng = Math.atan2(dy, dx) + angleOffset;
+        const desiredVx = Math.cos(baseAng) * h.speed;
+        const desiredVy = Math.sin(baseAng) * h.speed;
+        const seekerTurn = h.turnRate || (isHard ? 2.0 : 1.8);
+        h.vx += (desiredVx - h.vx) * Math.min(1, dt * seekerTurn);
+        h.vy += (desiredVy - h.vy) * Math.min(1, dt * seekerTurn);
+
+        // Gentle repulsion between nearby seekers so drones fan out instead of stacking in a train
+        for (let j = 0; j < hazards.length; j++) {
+          if (j === i) continue;
+          const other = hazards[j];
+          if (!other || other.type !== 'seeker' || other.exiting) continue;
+          const sx = h.x - other.x;
+          const sy = h.y - other.y;
+          const sDistSq = sx * sx + sy * sy;
+          if (sDistSq > 1 && sDistSq < 2304) {
+            const sDist = Math.sqrt(sDistSq);
+            const push = ((48 - sDist) / 48) * 150 * dt;
+            h.vx += (sx / sDist) * push;
+            h.vy += (sy / sDist) * push;
+          }
+        }
+      }
       h.rot = Math.atan2(h.vy, h.vx) + Math.PI / 2;
     } else if (h.type === 'splitter') {
       h.rot += dt * 3.5;

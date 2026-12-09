@@ -305,8 +305,7 @@ function drawShipModel(ship, flameColor, nowMs) {
 
 function drawPointerOffsetGuide() {
   if (state !== 'playing' || !pointer.active) return;
-  const offDist = Math.hypot(pointer.offsetX, pointer.offsetY);
-  if (offDist <= 4) return;
+  if (!pointer.softCatchupActive && !pointer.augmentInvuln) return;
 
   const dx = pointer.x - player.x;
   const dy = pointer.y - player.y;
@@ -340,8 +339,8 @@ function drawPointerOffsetGuide() {
     ctx.stroke();
 
     // Crisp animated dashed guide tether (accelerates subtly as ship nears cursor)
-    const prox = pointer.initOffDist > 0
-      ? Math.max(0, Math.min(1, 1 - offDist / pointer.initOffDist))
+    const prox = pointer.initCatchupDist > 0
+      ? Math.max(0, Math.min(1, 1 - dist / pointer.initCatchupDist))
       : 0;
     ctx.globalAlpha = 0.56 * fade;
     ctx.lineWidth = 1.25;

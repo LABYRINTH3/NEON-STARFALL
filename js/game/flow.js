@@ -108,8 +108,6 @@ function startGame(skipTutorial = false) {
   player.trail = [];
   pointer.x = player.x;
   pointer.y = player.y;
-  pointer.prevX = player.x;
-  pointer.prevY = player.y;
   pointer.active = false;
   if (typeof clearPointerOffset === 'function') clearPointerOffset();
 

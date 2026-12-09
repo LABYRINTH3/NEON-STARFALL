@@ -67,7 +67,7 @@ function render() {
       ctx.save();
       ctx.translate(o.x, o.y);
       ctx.rotate(o.rot);
-      ctx.strokeStyle = o.golden ? 'rgba(253, 224, 71, 0.7)' : 'rgba(103, 232, 249, 0.65)';
+      ctx.strokeStyle = o.golden ? 'rgba(254, 240, 138, 0.78)' : 'rgba(103, 232, 249, 0.65)';
       ctx.beginPath();
       ctx.ellipse(0, 0, o.r * 1.35, o.r * 0.62, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -79,7 +79,7 @@ function render() {
   // Powerups
   for (let i = 0; i < powerups.length; i++) {
     const p = powerups[i];
-    const col = p.kind === 'shield' ? '#34d399' : '#fbbf24';
+    const col = p.kind === 'shield' ? '#34d399' : '#fde047';
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.globalCompositeOperation = 'lighter';
@@ -87,7 +87,7 @@ function render() {
     ctx.globalCompositeOperation = 'source-over';
 
     ctx.strokeStyle = col;
-    ctx.fillStyle = p.kind === 'shield' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(245, 158, 11, 0.28)';
+    ctx.fillStyle = p.kind === 'shield' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(253, 224, 71, 0.24)';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(0, 0, p.r, 0, Math.PI * 2);
@@ -198,7 +198,7 @@ function render() {
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < hazards.length; i++) {
       const h = hazards[i];
-      drawGlow(h.x, h.y, h.r * 1.95, h.color, 0.72);
+      drawGlow(h.x, h.y, h.r * 1.95, h.color, h.exiting ? 0.36 : 0.72);
     }
     ctx.restore();
 
@@ -253,6 +253,9 @@ function render() {
         ctx.fill();
         ctx.stroke();
       } else if (h.type === 'seeker') {
+        if (h.exiting) {
+          ctx.globalAlpha = 0.62;
+        }
         ctx.fillStyle = '#1e1b4b';
         ctx.strokeStyle = '#f43f5e';
         ctx.lineWidth = 2.4;
@@ -265,7 +268,7 @@ function render() {
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#fda4af';
+        ctx.fillStyle = h.exiting ? '#94a3b8' : '#fda4af';
         ctx.beginPath();
         ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
         ctx.fill();

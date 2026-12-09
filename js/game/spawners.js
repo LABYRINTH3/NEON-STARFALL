@@ -29,23 +29,49 @@ function spawnHazard() {
     ? Math.min(isHard ? 0.22 : 0.18, (isHard ? 0.12 : 0.09) + (wave - 4) * (isHard ? 0.032 : 0.028))
     : 0;
 
-  if (roll < seekerChance) {
-    // Seeker Drone from top or sides
+  const maxSeekers = isHard ? 10 : 8;
+  let activeSeekers = 0;
+  if (seekerChance > 0) {
+    for (let i = 0; i < hazards.length; i++) {
+      if (hazards[i] && hazards[i].type === 'seeker') activeSeekers++;
+    }
+  }
+  const effectiveSeekerChance = activeSeekers < maxSeekers ? seekerChance : 0;
+
+  if (roll < effectiveSeekerChance) {
+    // Seeker Drone from top or sides with individualized flight parameters & finite pursuit duration
     const fromTop = Math.random() < 0.65;
     const x = fromTop ? Math.random() * width : (Math.random() < 0.5 ? -24 : width + 24);
     const y = fromTop ? -24 : Math.random() * (height * 0.45);
+    const baseSpeed = ((isHard ? 168 : 122) + wave * (isHard ? 9 : 8)) * speedScale;
+    const speedMult = 0.86 + Math.random() * 0.29; // ±15% speed variance
+    const baseTurn = isHard ? 2.0 : 1.8;
+    const turnRate = baseTurn * (0.76 + Math.random() * 0.52); // Agile vs sweeping turn arcs
+    const life = (isHard ? 7.6 : 6.8) + Math.random() * 2.8; // Finite pursuit duration -> exits naturally
     hazards.push({
       type: 'seeker',
       x,
       y,
-      vx: 0,
+      vx: (Math.random() - 0.5) * 44,
       vy: (isHard ? 105 : 98) * speedScale,
-      speed: ((isHard ? 168 : 122) + wave * (isHard ? 9 : 8)) * speedScale,
+      speed: baseSpeed * speedMult,
+      turnRate,
+      flankAngle: (Math.random() - 0.5) * 0.52, // Subtle left/right flank approach angle
+      leadTime: Math.random() * 0.26, // Mild predictive lead variance
+      weaveAmp: 0.09 + Math.random() * 0.15, // Organic S-curve sway amplitude
+      weaveFreq: 2.2 + Math.random() * 2.0,
+      weavePhase: Math.random() * Math.PI * 2,
+      life,
+      maxLife: life,
+      exiting: false,
+      exitVx: 0,
+      exitVy: 0,
+      exitTimer: 0,
       r: 14,
       rot: 0,
       color: '#f43f5e'
     });
-  } else if (roll < seekerChance + splitterChance) {
+  } else if (roll < effectiveSeekerChance + splitterChance) {
     // Cluster Splitter Mine: drifts in, charges up, detonates into radial plasma bolts
     const margin = Math.min(70, width * 0.18);
     const x = margin + Math.random() * Math.max(40, width - margin * 2);
@@ -105,7 +131,7 @@ function spawnHazard() {
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 3.2,
       verts,
-      color: Math.random() < 0.5 ? '#fb7185' : '#fb923c'
+      color: Math.random() < 0.5 ? '#fb7185' : '#ff5a36'
     });
   }
 }

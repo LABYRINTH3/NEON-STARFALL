@@ -13,105 +13,61 @@ function isTypingInField(target) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
 }
 
-const POINTER_OFFSET_MIN_DIST = 24;
-const POINTER_RESUME_DEADZONE = 4;
+const POINTER_ARRIVAL_DIST = 20;
+const SOFT_CATCHUP_DURATION = 0.72;
 
 function clearPointerOffset() {
-  pointer.offsetX = 0;
-  pointer.offsetY = 0;
-  pointer.initOffDist = 0;
-  pointer.awaitingOffset = false;
-  pointer.anchorSet = false;
-  pointer.anchorX = 0;
-  pointer.anchorY = 0;
-  pointer.mergeElapsed = 0;
-  pointer.pullSpeed = 0;
+  pointer.softCatchupActive = false;
+  pointer.softCatchupElapsed = 0;
+  pointer.softCatchupDuration = SOFT_CATCHUP_DURATION;
+  pointer.initCatchupDist = 0;
   pointer.augmentInvuln = false;
   pointer.augmentInvulnElapsed = 0;
   pointer.augmentIdleTimer = 0;
-  pointer.velX = 0;
-  pointer.velY = 0;
 }
 
 function armPointerResumeOffset(grantInvuln = false) {
   clearPointerOffset();
   pointer.active = false;
-  pointer.awaitingOffset = true;
+  pointer.softCatchupActive = true;
+  pointer.softCatchupElapsed = 0;
+  pointer.softCatchupDuration = SOFT_CATCHUP_DURATION;
   pointer.augmentInvuln = Boolean(grantInvuln);
 }
 
-function latchPointerOffset(anchorX, anchorY, curX, curY) {
-  const rawOffX = player.x - anchorX;
-  const rawOffY = player.y - anchorY;
-  const offDist = Math.hypot(rawOffX, rawOffY);
-  if (offDist >= POINTER_OFFSET_MIN_DIST) {
-    pointer.offsetX = rawOffX;
-    pointer.offsetY = rawOffY;
-    pointer.initOffDist = offDist;
-    pointer.mergeElapsed = 0;
-    pointer.pullSpeed = 0;
-    pointer.augmentIdleTimer = 0;
-  } else {
-    pointer.offsetX = 0;
-    pointer.offsetY = 0;
-    pointer.initOffDist = 0;
-    pointer.mergeElapsed = 0;
-    pointer.pullSpeed = 0;
-    // Cursor is already at the ship -> arrival complete, end augment invuln immediately
-    pointer.augmentInvuln = false;
-  }
-  pointer.awaitingOffset = false;
-  pointer.anchorSet = false;
-  pointer.velX = 0;
-  pointer.velY = 0;
-  pointer.prevX = anchorX;
-  pointer.prevY = anchorY;
-  pointer.x = curX;
-  pointer.y = curY;
-  pointer.active = true;
-}
-
 // Pointer & Touch Controls
-function updatePointer(clientX, clientY, immediateAnchor = false) {
+function updatePointer(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   const x = clientX - rect.left;
   const y = clientY - rect.top;
+  const wasInactive = !pointer.active;
 
-  if (pointer.awaitingOffset) {
-    if (immediateAnchor) {
-      latchPointerOffset(x, y, x, y);
-      return;
-    }
-    if (!pointer.anchorSet) {
-      pointer.anchorX = x;
-      pointer.anchorY = y;
-      pointer.anchorSet = true;
-      pointer.x = x;
-      pointer.y = y;
-      pointer.prevX = x;
-      pointer.prevY = y;
-      return;
-    }
-    if (Math.hypot(x - pointer.anchorX, y - pointer.anchorY) < POINTER_RESUME_DEADZONE) {
-      return;
-    }
-    latchPointerOffset(pointer.anchorX, pointer.anchorY, x, y);
-    return;
-  }
-
-  if (!pointer.active) {
-    pointer.prevX = x;
-    pointer.prevY = y;
-  }
   pointer.x = x;
   pointer.y = y;
   pointer.active = true;
+
+  if (wasInactive && (pointer.softCatchupActive || pointer.augmentInvuln)) {
+    const pad = 22;
+    const tx = Math.max(pad, Math.min(width - pad, x));
+    const ty = Math.max(pad, Math.min(height - pad, y));
+    const dist = Math.hypot(tx - player.x, ty - player.y);
+    if (dist <= POINTER_ARRIVAL_DIST + 4) {
+      // Cursor is already at the ship (e.g., 1/2/3 key pick) -> no catch-up or invuln needed
+      pointer.softCatchupActive = false;
+      pointer.augmentInvuln = false;
+      pointer.initCatchupDist = 0;
+    } else {
+      pointer.initCatchupDist = dist;
+      pointer.softCatchupElapsed = 0;
+      pointer.augmentIdleTimer = 0;
+    }
+  }
 }
 
 canvas.addEventListener('pointermove', (e) => {
   if (state !== 'playing') return;
   if (e.pointerType === 'touch' && !e.isPrimary) return;
-  updatePointer(e.clientX, e.clientY, false);
+  updatePointer(e.clientX, e.clientY);
 });
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -120,7 +76,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (e.pointerType === 'touch') {
     if (e.isPrimary) {
-      updatePointer(e.clientX, e.clientY, true);
+      updatePointer(e.clientX, e.clientY);
     }
     const now = performance.now();
     if (now - lastTouchTapTime <= DOUBLE_TAP_WINDOW_MS) {
@@ -134,7 +90,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  updatePointer(e.clientX, e.clientY, true);
+  updatePointer(e.clientX, e.clientY);
   if (e.pointerType === 'mouse' && novaCharge >= 100) {
     triggerNova();
   }

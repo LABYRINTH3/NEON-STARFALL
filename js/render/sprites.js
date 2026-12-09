@@ -55,7 +55,7 @@ function buildOrbSprite(isGolden) {
   if (!sctx) return c;
 
   const halo = sctx.createRadialGradient(pad, pad, 2, pad, pad, r * 2.5);
-  halo.addColorStop(0, isGolden ? 'rgba(251, 191, 36, 0.78)' : 'rgba(34, 211, 238, 0.72)');
+  halo.addColorStop(0, isGolden ? 'rgba(253, 224, 71, 0.82)' : 'rgba(34, 211, 238, 0.72)');
   halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
   sctx.fillStyle = halo;
   sctx.beginPath();
@@ -64,8 +64,8 @@ function buildOrbSprite(isGolden) {
 
   const coreG = sctx.createRadialGradient(pad, pad, 1, pad, pad, r * 0.92);
   coreG.addColorStop(0, '#ffffff');
-  coreG.addColorStop(0.55, isGolden ? '#fde047' : '#67e8f9');
-  coreG.addColorStop(1, isGolden ? '#f59e0b' : '#06b6d4');
+  coreG.addColorStop(0.55, isGolden ? '#fef08a' : '#67e8f9');
+  coreG.addColorStop(1, isGolden ? '#facc15' : '#06b6d4');
   sctx.fillStyle = coreG;
   sctx.beginPath();
   sctx.arc(pad, pad, r * 0.88, 0, Math.PI * 2);
