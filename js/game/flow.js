@@ -53,6 +53,7 @@ function startGame(skipTutorial = false) {
   if (overlayMobileTutorial) overlayMobileTutorial.classList.add('hidden');
   if (visitInfoWrap) visitInfoWrap.classList.remove('open');
   if (typeof resetTouchTapState === 'function') resetTouchTapState();
+  if (typeof showcaseState !== 'undefined') showcaseState.seeded = false;
 
   bestScore = loadBest(difficulty);
   score = 0;

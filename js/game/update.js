@@ -2,7 +2,9 @@
 
 function update(dt) {
   // Always animate backdrop
-  const speedMult = state === 'playing' ? (overdriveTimer > 0 ? 1.55 : 1 + (wave - 1) * 0.08) : 0.45;
+  const speedMult = state === 'playing'
+    ? (overdriveTimer > 0 ? 1.55 : 1 + (wave - 1) * 0.08)
+    : (state === 'start' ? 0.68 : 0.35);
   gridOffset = (gridOffset + dt * 55 * speedMult) % 44;
 
   for (let i = 0; i < stars.length; i++) {
@@ -54,13 +56,16 @@ function update(dt) {
   }
 
   if (state === 'start') {
-    // Gentle hovering idle animation on title screen
-    const t = performance.now() * 0.002;
-    player.x = width * 0.5 + Math.sin(t) * 34;
-    player.y = height * 0.72 + Math.cos(t * 1.6) * 12;
-    player.tilt = Math.cos(t) * 0.2;
-    player.trail.push({ x: player.x, y: player.y + 12 });
-    if (player.trail.length > 18) player.trail.shift();
+    if (typeof updateStartShowcase === 'function') {
+      updateStartShowcase(dt);
+    } else {
+      const t = performance.now() * 0.002;
+      player.x = width * 0.5 + Math.sin(t) * 34;
+      player.y = height * 0.72 + Math.cos(t * 1.6) * 12;
+      player.tilt = Math.cos(t) * 0.2;
+      player.trail.push({ x: player.x, y: player.y + 12 });
+      if (player.trail.length > 18) player.trail.shift();
+    }
     return;
   }
 

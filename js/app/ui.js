@@ -1,5 +1,20 @@
 /* NEON STARFALL | js/app/ui.js | UI button listeners */
 
+function syncStartModeUI() {
+  const isHard = difficulty === 'hard';
+  modeNormalBtn.classList.toggle('active', !isHard);
+  modeHardBtn.classList.toggle('active', isHard);
+  const consoleCard = document.getElementById('landing-console');
+  if (consoleCard) {
+    consoleCard.classList.toggle('is-hard', isHard);
+  }
+  const modePill = document.getElementById('console-mode-pill');
+  if (modePill) {
+    modePill.textContent = isHard ? 'HARDCORE · 2 SHIELDS' : 'NORMAL · 3 SHIELDS';
+    modePill.classList.toggle('hard', isHard);
+  }
+}
+
 function returnToMenu() {
   initAudio();
   sfxClick();
@@ -16,6 +31,8 @@ function returnToMenu() {
   overlayPause.classList.add('hidden');
   overlayLevelup.classList.add('hidden');
   overlayStart.classList.remove('hidden');
+  syncStartModeUI();
+  if (typeof seedStartShowcase === 'function') seedStartShowcase();
   refreshVisitStats(false);
 }
 
@@ -72,8 +89,7 @@ modeNormalBtn.addEventListener('click', () => {
   sfxClick();
   difficulty = 'normal';
   bestScore = loadBest(difficulty);
-  modeNormalBtn.classList.add('active');
-  modeHardBtn.classList.remove('active');
+  syncStartModeUI();
 });
 
 modeHardBtn.addEventListener('click', () => {
@@ -81,8 +97,7 @@ modeHardBtn.addEventListener('click', () => {
   sfxClick();
   difficulty = 'hard';
   bestScore = loadBest(difficulty);
-  modeHardBtn.classList.add('active');
-  modeNormalBtn.classList.remove('active');
+  syncStartModeUI();
 });
 
 // Nickname Input Listeners

@@ -50,7 +50,10 @@ function spawnHazard() {
     const margin = Math.min(70, width * 0.18);
     const x = margin + Math.random() * Math.max(40, width - margin * 2);
     const targetY = height * (0.22 + Math.random() * 0.34);
-    const fuse = isHard ? 2.05 : 2.65;
+    const baseFuse = isHard ? 2.05 : 2.65;
+    const fuse = !isHard && wave >= 20
+      ? Math.max(1.15, baseFuse - (wave - 19) * 0.03)
+      : baseFuse;
     hazards.push({
       type: 'splitter',
       x,

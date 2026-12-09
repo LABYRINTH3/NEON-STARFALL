@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>NEON STARFALL — 네온 스타폴</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&display=swap" />
   <!-- Stylesheets: keep this order. It is the top-to-bottom order of the original single style block. -->
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/hud-top.css" />
@@ -14,6 +17,7 @@
   <link rel="stylesheet" href="css/augment.css" />
   <link rel="stylesheet" href="css/ranking.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/landing.css" />
 </head>
 <body>
   <div id="game-shell">
@@ -92,8 +96,8 @@
       </button>
     </div>
 
-    <!-- Start Overlay -->
-    <div class="overlay" id="overlay-start">
+    <!-- Start Overlay (Cinematic Landing Page) -->
+    <div class="overlay overlay-landing" id="overlay-start">
       <!-- Top-right tiny circular visitor info icon -->
       <div class="visit-info-wrap" id="visit-info-wrap">
         <button class="visit-info-btn" id="btn-visit-info" type="button" aria-label="접속자 현황 보기" aria-describedby="visit-tooltip">
@@ -116,53 +120,124 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="badge">NEON ARCADE</div>
-        <h1 class="title">NEON STARFALL</h1>
-        <p class="subtitle">
-          쏟아지는 플라즈마 운석을 피해 빛나는 스타 코어를 수집하세요.<br />
-          게이지가 가득 차면 <strong>노바 펄스</strong>로 주변 위협을 모두 정화할 수 있습니다.
-        </p>
+      <div class="landing-stage">
+        <!-- Left Hero: Bold Game Title & Core Gameplay Elements -->
+        <section class="landing-hero" aria-label="게임 소개">
+          <h1 class="landing-title" aria-label="NEON STARFALL 네온 스타폴">
+            <span class="landing-title-top">NEON</span>
+            <span class="landing-title-main">STARFALL</span>
+          </h1>
 
-        <div class="controls-grid">
-          <div class="ctrl-box">
-            <div class="ctrl-key">마우스 / 터치</div>
-            <div class="ctrl-desc">기체 자유 이동</div>
+          <div class="landing-kr-row">
+            <span class="landing-kr-bar" aria-hidden="true"></span>
+            <span class="landing-kr-name">네온 스타폴</span>
+            <span class="landing-kr-sep" aria-hidden="true">·</span>
+            <span class="landing-kr-genre">초고속 우주 탄막 아케이드</span>
           </div>
-          <div class="ctrl-box">
-            <div class="ctrl-key">WASD / 방향키</div>
-            <div class="ctrl-desc">키보드 조종</div>
-          </div>
-          <div class="ctrl-box">
-            <div class="ctrl-key" id="ctrl-nova-key">Space / 클릭</div>
-            <div class="ctrl-desc">노바 펄스 발동</div>
-          </div>
-        </div>
 
-        <div class="nickname-field" id="nickname-field">
-          <label class="nickname-label" for="nickname-input">PILOT NICKNAME</label>
-          <div class="nickname-input-wrap">
-            <input
-              id="nickname-input"
-              class="nickname-input"
-              type="text"
-              maxlength="12"
-              placeholder="닉네임을 입력하세요 (최대 12자)"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <span class="nickname-count" id="nickname-count">0/12</span>
+          <p class="landing-lead">
+            쏟아지는 플라즈마 운석과 레이저를 피해 <strong>스타 코어</strong>를 수집하세요.<span class="lead-extra"><br />
+            게이지를 채워 <strong>노바 펄스</strong>로 전장을 정화하고, 전술 증강으로 한계를 돌파합니다.</span>
+          </p>
+
+          <div class="landing-elements" aria-label="핵심 게임 요소">
+            <div class="landing-el-card el-cores">
+              <div class="landing-el-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="12" rx="9.5" ry="4.5" transform="rotate(-24 12 12)" opacity="0.65" />
+                  <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
+                </svg>
+              </div>
+              <div class="landing-el-text">
+                <span class="landing-el-title">스타 코어</span>
+                <span class="landing-el-desc">콤보 배수 상승<br />경험치 · 노바 충전</span>
+              </div>
+            </div>
+
+            <div class="landing-el-card el-threats">
+              <div class="landing-el-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="12 2.5 19.5 7 21 15 14 21 6 19 3 11 7.5 4.5" />
+                  <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+                </svg>
+              </div>
+              <div class="landing-el-text">
+                <span class="landing-el-title">5종 우주 위협</span>
+                <span class="landing-el-desc">운석 · 드론 · 레이저<br />분열 지뢰 · 중력 와류</span>
+              </div>
+            </div>
+
+            <div class="landing-el-card el-nova">
+              <div class="landing-el-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+                  <circle cx="12" cy="12" r="7.5" stroke-dasharray="3.5 3" />
+                  <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" />
+                </svg>
+              </div>
+              <div class="landing-el-text">
+                <span class="landing-el-title">노바 &amp; 증강</span>
+                <span class="landing-el-desc">광역 정화 충격파<br />10종 전술 증강</span>
+              </div>
+            </div>
           </div>
-          <div class="nickname-hint" id="nickname-hint" aria-live="polite"></div>
-        </div>
+        </section>
 
-        <div class="mode-switch" role="group" aria-label="난이도 선택">
-          <button class="mode-btn active" id="mode-normal" type="button">보통 모드</button>
-          <button class="mode-btn" id="mode-hard" type="button">하드코어</button>
-        </div>
+        <!-- Right Glass Launch Console -->
+        <aside class="landing-console" id="landing-console" aria-label="출격 설정">
+          <div class="console-header">
+            <span class="console-kicker">MISSION LAUNCH</span>
+            <span class="console-mode-pill" id="console-mode-pill">NORMAL · 3 SHIELDS</span>
+          </div>
 
-        <button class="primary-btn" id="btn-start" type="button">출격 시작</button>
-        <button class="secondary-btn" id="btn-open-ranking" type="button">🏆 랭킹 보기 (TOP 20)</button>
+          <div class="nickname-field" id="nickname-field">
+            <label class="nickname-label" for="nickname-input">PILOT NICKNAME</label>
+            <div class="nickname-input-wrap">
+              <input
+                id="nickname-input"
+                class="nickname-input"
+                type="text"
+                maxlength="12"
+                placeholder="닉네임을 입력하세요 (최대 12자)"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <span class="nickname-count" id="nickname-count">0/12</span>
+            </div>
+            <div class="nickname-hint" id="nickname-hint" aria-live="polite"></div>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="난이도 선택">
+            <button class="mode-btn active" id="mode-normal" type="button">보통 모드</button>
+            <button class="mode-btn" id="mode-hard" type="button">하드코어</button>
+          </div>
+
+          <button class="primary-btn landing-cta" id="btn-start" type="button">
+            <span>출격 시작</span>
+            <span class="landing-cta-arrow" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </span>
+          </button>
+
+          <button class="secondary-btn landing-rank-btn" id="btn-open-ranking" type="button">
+            <span aria-hidden="true">🏆</span>
+            <span>TOP 20 랭킹 보기</span>
+          </button>
+
+          <div class="console-controls" aria-label="조작 안내">
+            <div class="console-ctrl-item">
+              <span class="console-ctrl-label">기체 조종</span>
+              <span class="console-ctrl-key">마우스 / 터치 / WASD</span>
+            </div>
+            <div class="console-ctrl-item">
+              <span class="console-ctrl-label">노바 펄스 발동</span>
+              <span class="console-ctrl-key accent" id="ctrl-nova-key">Space / 클릭</span>
+            </div>
+          </div>
+        </aside>
       </div>
 
       <div class="recaptcha-legal" aria-label="보안 안내">
@@ -323,6 +398,7 @@
   <script src="js/game/nova.js"></script>
   <script src="js/app/ranking-ui.js"></script>
   <script src="js/game/flow.js"></script>
+  <script src="js/game/showcase.js"></script>
   <script src="js/game/update.js"></script>
   <script src="js/render/sprites.js"></script>
   <script src="js/render/grid.js"></script>
