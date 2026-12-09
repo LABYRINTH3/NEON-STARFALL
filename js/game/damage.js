@@ -11,7 +11,7 @@ function distToSegment(px, py, x1, y1, x2, y2) {
 }
 
 function damagePlayer(label = 'SHIELD HIT!') {
-  if (player.invuln > 0) return;
+  if (typeof isPlayerInvulnerable === 'function' ? isPlayerInvulnerable() : player.invuln > 0) return;
   shields -= 1;
   combo = 1;
   comboTimer = 0;

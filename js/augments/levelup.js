@@ -18,6 +18,8 @@ function triggerLevelUp() {
   xpToNext = getXpToNext(wave);
   levelupResumeTimer = 0;
   pendingAugmentToast = null;
+  if (typeof clearPointerOffset === 'function') clearPointerOffset();
+  if (typeof pointer !== 'undefined') pointer.active = false;
   state = 'levelup';
   if (typeof blurActiveElement === 'function') blurActiveElement();
   sfxWaveUp();
@@ -145,7 +147,7 @@ function finishLevelUpClose() {
   levelupResumeTimer = 0;
   state = 'playing';
   lastTime = performance.now();
-  player.invuln = Math.max(player.invuln, 0.9);
+  if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(true);
   if (pendingAugmentToast) {
     addShockwave(player.x, player.y, 150, pendingAugmentToast.accent, 4);
     addFloatText(player.x, player.y - 34, pendingAugmentToast.lvTag, pendingAugmentToast.accent, 17);

@@ -9,6 +9,19 @@ function isMobileExperience() {
 
 function syncMobileControlHints() {
   const mobile = isMobileExperience();
+  if (gameShell && gameShell.classList) {
+    gameShell.classList.toggle('is-mobile-ui', mobile);
+    gameShell.classList.toggle('is-desktop-ui', !mobile);
+  }
+  if (novaPanel && hudLeftStack && hudBottom) {
+    if (mobile) {
+      if (novaPanel.parentNode !== hudBottom && typeof hudBottom.insertBefore === 'function') {
+        hudBottom.insertBefore(novaPanel, btnNova || null);
+      }
+    } else if (novaPanel.parentNode !== hudLeftStack && typeof hudLeftStack.appendChild === 'function') {
+      hudLeftStack.appendChild(novaPanel);
+    }
+  }
   if (novaBtnHint) {
     novaBtnHint.textContent = mobile ? '(더블 터치)' : '(Space / 클릭)';
   }
@@ -95,7 +108,10 @@ function startGame(skipTutorial = false) {
   player.trail = [];
   pointer.x = player.x;
   pointer.y = player.y;
+  pointer.prevX = player.x;
+  pointer.prevY = player.y;
   pointer.active = false;
+  if (typeof clearPointerOffset === 'function') clearPointerOffset();
 
   const areaScale = getViewportHazardScale();
   const isHard = difficulty === 'hard';
@@ -135,11 +151,14 @@ function resumeGame() {
   blurActiveElement();
   state = 'playing';
   lastTime = performance.now();
+  const preserveAugInvuln = Boolean(typeof pointer !== 'undefined' && pointer.augmentInvuln);
+  if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(preserveAugInvuln);
   overlayPause.classList.add('hidden');
 }
 
 function endGame() {
   state = 'gameover';
+  if (typeof clearPointerOffset === 'function') clearPointerOffset();
   stopBgm();
   sfxGameOver();
   shakeIntensity = 18;

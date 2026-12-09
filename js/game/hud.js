@@ -64,6 +64,7 @@ function updateHUD() {
         hudCache.novaReady = true;
         novaStatus.textContent = 'READY!';
         novaStatus.classList.add('ready');
+        if (novaPanel && novaPanel.classList) novaPanel.classList.add('ready');
         btnNova.classList.add('ready');
       }
     } else {
@@ -71,6 +72,7 @@ function updateHUD() {
       if (hudCache.novaReady !== false) {
         hudCache.novaReady = false;
         novaStatus.classList.remove('ready');
+        if (novaPanel && novaPanel.classList) novaPanel.classList.remove('ready');
         btnNova.classList.remove('ready');
       }
     }

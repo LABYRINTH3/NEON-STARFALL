@@ -303,9 +303,88 @@ function drawShipModel(ship, flameColor, nowMs) {
   ctx.fill();
 }
 
+function drawPointerOffsetGuide() {
+  if (state !== 'playing' || !pointer.active) return;
+  const offDist = Math.hypot(pointer.offsetX, pointer.offsetY);
+  if (offDist <= 4) return;
+
+  const dx = pointer.x - player.x;
+  const dy = pointer.y - player.y;
+  const dist = Math.hypot(dx, dy);
+  if (!Number.isFinite(dist) || dist <= 24) return;
+
+  const fade = Math.min(1, (dist - 24) / 72);
+  const ship = typeof getCurrentShip === 'function' ? getCurrentShip() : null;
+  const accent = (ship && ship.accent) ? ship.accent : '#22d3ee';
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const nowMs = performance.now();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  if (dist > 30) {
+    const x1 = player.x + ux * 21;
+    const y1 = player.y + uy * 21;
+    const x2 = pointer.x - ux * 8;
+    const y2 = pointer.y - uy * 8;
+
+    // Soft outer hairline aura
+    ctx.strokeStyle = accent;
+    ctx.globalAlpha = 0.16 * fade;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Crisp animated dashed guide tether (accelerates subtly as ship nears cursor)
+    const prox = pointer.initOffDist > 0
+      ? Math.max(0, Math.min(1, 1 - offDist / pointer.initOffDist))
+      : 0;
+    ctx.globalAlpha = 0.56 * fade;
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([5, 6]);
+    ctx.lineDashOffset = -(nowMs * (0.032 + prox * 0.06));
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineDashOffset = 0;
+  }
+
+  // Subtle cursor target reticle
+  if (typeof drawGlow === 'function') {
+    ctx.globalAlpha = 1;
+    drawGlow(pointer.x, pointer.y, 14, accent, 0.36 * fade);
+  }
+  ctx.strokeStyle = accent;
+  ctx.globalAlpha = 0.62 * fade;
+  ctx.lineWidth = 1.25;
+  ctx.beginPath();
+  ctx.arc(pointer.x, pointer.y, 6, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.globalAlpha = 0.78 * fade;
+  ctx.beginPath();
+  ctx.arc(pointer.x, pointer.y, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 function drawPlayer() {
   if (state === 'gameover') return;
-  if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) return;
+  const invulnNow = typeof isPlayerInvulnerable === 'function'
+    ? isPlayerInvulnerable()
+    : player.invuln > 0;
+  if (invulnNow) {
+    const blinkClock = player.invuln > 0 ? player.invuln : performance.now() * 0.001;
+    if (Math.floor(blinkClock * 16) % 2 === 0) return;
+  }
 
   const ship = typeof getCurrentShip === 'function'
     ? getCurrentShip()

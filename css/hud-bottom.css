@@ -1,6 +1,6 @@
 /* NEON STARFALL | css/hud-bottom.css | Bottom HUD: nova gauge panel and nova button */
 
-/* Bottom HUD: Nova Energy & Touch Action */
+/* Bottom HUD: Mobile Nova Energy & Touch Action (hidden on desktop) */
 .hud-bottom {
   position: absolute;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
@@ -14,7 +14,19 @@
   z-index: 10;
 }
 
+#game-shell.is-desktop-ui .hud-bottom {
+  display: none;
+}
+
+@media (min-width: 769px) and (pointer: fine) {
+  #game-shell:not(.is-mobile-ui) .hud-bottom {
+    display: none;
+  }
+}
+
 .nova-panel {
+  position: relative;
+  isolation: isolate;
   pointer-events: auto;
   background: var(--glass);
   border: 1px solid var(--glass-border);
@@ -25,6 +37,45 @@
   min-width: 190px;
   max-width: 260px;
   flex: 1;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.nova-panel::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.5), rgba(168, 85, 247, 0.62), rgba(244, 63, 94, 0.42));
+  filter: blur(14px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.nova-panel.ready {
+  border-color: rgba(192, 132, 252, 0.72);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    0 0 22px rgba(168, 85, 247, 0.44),
+    0 0 10px rgba(34, 211, 238, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.nova-panel.ready::before {
+  opacity: 0.5;
+  animation: novaAuraPulse 1.4s infinite ease-in-out;
+}
+
+/* Desktop docked NOVA PULSE bar: matches SCORE..HP row width exactly */
+.hud-left-stack .nova-panel {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  flex: none;
+  padding: 8px 14px 10px;
+  pointer-events: none;
 }
 
 .nova-header {

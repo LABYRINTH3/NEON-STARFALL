@@ -10,8 +10,32 @@ let flashColor = '#22d3ee';
 let gridOffset = 0;
 
 // Input state
-const pointer = { x: 0, y: 0, active: false };
+const pointer = {
+  x: 0,
+  y: 0,
+  prevX: 0,
+  prevY: 0,
+  active: false,
+  offsetX: 0,
+  offsetY: 0,
+  initOffDist: 0,
+  awaitingOffset: false,
+  anchorSet: false,
+  anchorX: 0,
+  anchorY: 0,
+  mergeElapsed: 0,
+  pullSpeed: 0,
+  augmentInvuln: false,
+  augmentInvulnElapsed: 0,
+  augmentIdleTimer: 0,
+  velX: 0,
+  velY: 0
+};
 const keys = { up: false, down: false, left: false, right: false };
+
+function isPlayerInvulnerable() {
+  return player.invuln > 0 || pointer.augmentInvuln;
+}
 
 // Entities
 const player = {

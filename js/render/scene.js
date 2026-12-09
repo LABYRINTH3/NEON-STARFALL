@@ -296,6 +296,11 @@ function render() {
     }
   }
 
+  // Pointer Offset Convergence Guide (steady even during invuln blink)
+  if (typeof drawPointerOffsetGuide === 'function') {
+    drawPointerOffsetGuide();
+  }
+
   // Player
   drawPlayer();
 

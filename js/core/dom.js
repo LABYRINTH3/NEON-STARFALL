@@ -2,14 +2,18 @@
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
+const gameShell = document.getElementById('game-shell');
 
 // DOM elements
+const hudLeftStack = document.getElementById('hud-left-stack');
+const hudBottom = document.getElementById('hud-bottom');
 const hudScore = document.getElementById('hud-score');
 const hudCombo = document.getElementById('hud-combo');
 const hudWave = document.getElementById('hud-wave');
 const hudXpBar = document.getElementById('hud-xp-bar');
 const hudAugments = document.getElementById('hud-augments');
 const hudShields = document.getElementById('hud-shields');
+const novaPanel = document.getElementById('nova-panel');
 const novaBar = document.getElementById('nova-bar');
 const novaStatus = document.getElementById('nova-status');
 const btnNova = document.getElementById('btn-nova');

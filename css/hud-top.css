@@ -27,11 +27,29 @@
   align-items: flex-start;
   gap: 8px;
   pointer-events: none;
-  max-width: 64vw;
+  max-width: calc(100% - 104px);
 }
 
-.hud-left-col > * {
-  pointer-events: auto;
+.hud-left-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.hud-primary-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-hp-pill {
+  justify-content: center;
+  padding: 8px 15px;
 }
 
 .hud-aug-dock {
@@ -40,6 +58,7 @@
   align-items: center;
   gap: 6px;
   min-height: 0;
+  pointer-events: auto;
 }
 
 .hud-aug-slot {

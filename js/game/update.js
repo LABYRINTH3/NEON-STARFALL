@@ -106,14 +106,31 @@ function update(dt) {
   if (player.invuln > 0) {
     player.invuln = Math.max(0, player.invuln - dt);
   }
+  if (pointer.augmentInvuln) {
+    pointer.augmentInvulnElapsed += dt;
+    if (pointer.awaitingOffset) {
+      pointer.augmentIdleTimer += dt;
+      if (pointer.augmentIdleTimer >= 0.85) {
+        pointer.augmentInvuln = false;
+      }
+    } else if (pointer.augmentInvulnElapsed >= 2.2) {
+      pointer.augmentInvuln = false;
+    }
+  }
 
   // Player Movement (Keyboard or Pointer)
+  const pad = 22;
   const prevX = player.x;
   const kbX = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   const kbY = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
 
   if (kbX !== 0 || kbY !== 0) {
+    const hadAugInvuln = pointer.augmentInvuln;
     pointer.active = false;
+    if (typeof clearPointerOffset === 'function') clearPointerOffset();
+    if (hadAugInvuln) {
+      player.invuln = Math.max(player.invuln, 0.45);
+    }
     const len = Math.hypot(kbX, kbY);
     const moveSpeed = (overdriveTimer > 0 ? 520 : 420) * (1 + getAug('thrusters') * 0.12);
     player.vx = (kbX / len) * moveSpeed;
@@ -121,16 +138,127 @@ function update(dt) {
     player.x += player.vx * dt;
     player.y += player.vy * dt;
   } else if (pointer.active) {
-    const lerp = 1 - Math.exp(-15 * dt);
-    player.x += (pointer.x - player.x) * lerp;
-    player.y += (pointer.y - player.y) * lerp;
+    const moveDx = pointer.x - pointer.prevX;
+    const moveDy = pointer.y - pointer.prevY;
+    const moveDist = Math.hypot(moveDx, moveDy);
+    pointer.prevX = pointer.x;
+    pointer.prevY = pointer.y;
+
+    let offDist = Math.hypot(pointer.offsetX, pointer.offsetY);
+    let prox = 0;
+    if (offDist > 0.5) {
+      const safeDt = Math.max(0.001, dt);
+      const instVx = moveDx / safeDt;
+      const instVy = moveDy / safeDt;
+      const velBlend = 1 - Math.exp(-dt * 24);
+      pointer.velX += (instVx - pointer.velX) * velBlend;
+      pointer.velY += (instVy - pointer.velY) * velBlend;
+      const smoothSpeed = Math.hypot(pointer.velX, pointer.velY);
+      const baseDist = Math.max(24, pointer.initOffDist || offDist);
+      prox = Math.max(0, Math.min(1, 1 - offDist / baseDist));
+
+      if (offDist <= 10) {
+        const settle = Math.exp(-22 * dt);
+        pointer.offsetX *= settle;
+        pointer.offsetY *= settle;
+        offDist = Math.hypot(pointer.offsetX, pointer.offsetY);
+        if (offDist <= 2) {
+          pointer.offsetX = 0;
+          pointer.offsetY = 0;
+          offDist = 0;
+          pointer.pullSpeed = 0;
+          pointer.augmentInvuln = false;
+        }
+      } else if (moveDist > 0.05 || smoothSpeed > 28) {
+        pointer.augmentIdleTimer = 0;
+        pointer.mergeElapsed += dt;
+
+        const ux = pointer.offsetX / offDist;
+        const uy = pointer.offsetY / offDist;
+        // Positive velAlong means cursor is moving toward the ship
+        const velAlong = pointer.velX * ux + pointer.velY * uy;
+        const velPerp = Math.hypot(pointer.velX - velAlong * ux, pointer.velY - velAlong * uy);
+
+        // Proximity-escalating magnetic acceleration:
+        // Starts gently (prox ~ 0) for relative dodge feel, then accelerates sharply
+        // as ship approaches cursor (and with elapsed merge time) so spinning in circles
+        // cannot stall arrival or farm infinite invulnerability.
+        const proxAccel = 460 + 3200 * (prox * prox) + 1100 * pointer.mergeElapsed;
+        pointer.pullSpeed = Math.min(3200, pointer.pullSpeed + proxAccel * dt);
+        const magShrink = pointer.pullSpeed * dt;
+
+        let shrink = magShrink;
+        if (velAlong > 0 && velAlong > velPerp * 0.55) {
+          // Cursor moving directly toward ship: absorb approach without reversing ship,
+          // then let magnetic acceleration finish cleanly when close.
+          const towardRatio = 0.55 + 0.32 * prox;
+          const approachShrink = velAlong * towardRatio * dt;
+          const maxSafe = (velAlong * 0.88 + velPerp * 0.55) * dt;
+          shrink = prox > 0.72
+            ? Math.max(approachShrink, magShrink)
+            : Math.min(maxSafe, Math.max(approachShrink, magShrink));
+        }
+
+        shrink = Math.min(offDist, Math.max(0, shrink));
+        const nextOffDist = offDist - shrink;
+        const nextScale = nextOffDist / offDist;
+        pointer.offsetX *= nextScale;
+        pointer.offsetY *= nextScale;
+        offDist = nextOffDist;
+        if (offDist <= 4) {
+          pointer.offsetX = 0;
+          pointer.offsetY = 0;
+          offDist = 0;
+          pointer.pullSpeed = 0;
+          pointer.augmentInvuln = false;
+        }
+      } else if (pointer.augmentInvuln) {
+        // Mouse stopped mid-merge: hold ship still (zero drift) but expire AFK invuln cleanly
+        pointer.pullSpeed *= Math.exp(-10 * dt);
+        pointer.augmentIdleTimer += dt;
+        if (pointer.augmentIdleTimer >= 0.35) {
+          pointer.augmentInvuln = false;
+        }
+      }
+    } else {
+      if (pointer.offsetX !== 0 || pointer.offsetY !== 0) {
+        pointer.offsetX = 0;
+        pointer.offsetY = 0;
+      }
+      pointer.pullSpeed = 0;
+      if (pointer.augmentInvuln) {
+        pointer.augmentInvuln = false;
+      }
+    }
+
+    const rawTargetX = pointer.x + pointer.offsetX;
+    const rawTargetY = pointer.y + pointer.offsetY;
+    const targetX = Math.max(pad, Math.min(width - pad, rawTargetX));
+    const targetY = Math.max(pad, Math.min(height - pad, rawTargetY));
+
+    // Clamp offset at screen bounds so dodging against edges never creates deadzone
+    if (pointer.offsetX !== 0 || pointer.offsetY !== 0) {
+      pointer.offsetX = targetX - pointer.x;
+      pointer.offsetY = targetY - pointer.y;
+      if (Math.hypot(pointer.offsetX, pointer.offsetY) <= 4) {
+        pointer.offsetX = 0;
+        pointer.offsetY = 0;
+        pointer.pullSpeed = 0;
+        pointer.augmentInvuln = false;
+      }
+    }
+
+    // Increase follow stiffness as ship nears cursor so fast spinning cannot keep ship lagging behind
+    const lerpRate = (offDist > 0.5 || pointer.augmentInvuln) ? (15 + 30 * prox * prox) : 15;
+    const lerp = 1 - Math.exp(-lerpRate * dt);
+    player.x += (targetX - player.x) * lerp;
+    player.y += (targetY - player.y) * lerp;
     player.vx = (player.x - prevX) / Math.max(0.001, dt);
   } else {
     player.vx *= Math.pow(0.05, dt);
     player.vy *= Math.pow(0.05, dt);
   }
 
-  const pad = 22;
   player.x = Math.max(pad, Math.min(width - pad, player.x));
   player.y = Math.max(pad, Math.min(height - pad, player.y));
 
@@ -501,7 +629,7 @@ function update(dt) {
     const pdy = player.y - h.y;
     const colR = player.radius + h.r * 0.82;
     if (pdx * pdx + pdy * pdy < colR * colR) {
-      if (player.invuln <= 0) {
+      if (typeof isPlayerInvulnerable === 'function' ? !isPlayerInvulnerable() : player.invuln <= 0) {
         hazards.splice(i, 1);
         damagePlayer('SHIELD HIT!');
         if (state !== 'playing') return;
