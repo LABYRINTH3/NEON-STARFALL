@@ -35,6 +35,9 @@ function initBackdrop() {
     });
   }
 
+  // Sort stars by color once so render() only switches ctx.fillStyle 3 times instead of 180 times/frame
+  stars.sort((a, b) => (a.color < b.color ? -1 : (a.color > b.color ? 1 : 0)));
+
   const maxDim = Math.max(width, height);
   const nebulaDefs = [
     { x: width * 0.22, y: height * 0.28, r: maxDim * 0.36, color: 'rgba(56, 189, 248, 0.13)', dx: 6, dy: 4 },
@@ -47,12 +50,32 @@ function initBackdrop() {
   }));
 }
 
+function refreshCanvasRect() {
+  if (!canvas || typeof canvas.getBoundingClientRect !== 'function') return;
+  const r = canvas.getBoundingClientRect();
+  canvasRectLeft = r.left || 0;
+  canvasRectTop = r.top || 0;
+  canvasRectReady = true;
+}
+
 function resizeCanvas() {
   const rect = canvas.parentElement.getBoundingClientRect();
-  width = Math.max(320, rect.width);
-  height = Math.max(320, rect.height);
-  const maxDpr = width <= 768 ? 1.5 : 2;
-  dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+  const nextW = Math.max(320, rect.width);
+  const nextH = Math.max(320, rect.height);
+  const maxDpr = nextW <= 768 ? 1.5 : 2;
+  const nextDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+  const sizeChanged = nextW !== width || nextH !== height || nextDpr !== dpr;
+
+  width = nextW;
+  height = nextH;
+  dpr = nextDpr;
+  refreshCanvasRect();
+  pauseFrameRendered = false;
+
+  if (!sizeChanged && stars.length > 0) {
+    return;
+  }
+
   canvas.width = Math.floor(width * dpr);
   canvas.height = Math.floor(height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

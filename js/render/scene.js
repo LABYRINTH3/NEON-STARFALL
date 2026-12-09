@@ -37,12 +37,16 @@ function render() {
   // Perspective Synth Grid
   drawSynthGrid();
 
-  // Parallax Twinkling Starfield (zero per-frame string allocations)
+  // Parallax Twinkling Starfield (pre-sorted by color -> only 3 fillStyle switches/frame)
   ctx.save();
+  let lastStarColor = '';
   for (let i = 0; i < stars.length; i++) {
     const s = stars[i];
     ctx.globalAlpha = 0.45 + 0.55 * Math.sin(s.twinkle);
-    ctx.fillStyle = s.color;
+    if (s.color !== lastStarColor) {
+      lastStarColor = s.color;
+      ctx.fillStyle = lastStarColor;
+    }
     if (s.r < 1.35) {
       const d = s.r * 2;
       ctx.fillRect(s.x - s.r, s.y - s.r, d, d);
@@ -152,9 +156,9 @@ function render() {
     ctx.restore();
   }
 
-  // Plasma Laser Sweepers
+  // Plasma Laser Sweepers (zero per-frame rgba string allocations)
   if (lasers.length > 0) {
-    const nowMs = performance.now();
+    const nowMs = frameNowMs || performance.now();
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < lasers.length; i++) {
@@ -162,7 +166,8 @@ function render() {
       if (l.phase === 'telegraph') {
         const progress = 1 - l.timer / l.maxTelegraph;
         const pulse = 0.45 + 0.55 * Math.sin(nowMs * 0.028);
-        ctx.strokeStyle = `rgba(244, 63, 94, ${0.25 + progress * 0.55 * pulse})`;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.globalAlpha = 0.25 + progress * 0.55 * pulse;
         ctx.lineWidth = 2 + progress * 3;
         ctx.setLineDash([12, 10]);
         ctx.beginPath();
@@ -174,14 +179,16 @@ function render() {
         const alpha = l.phase === 'fade' ? Math.max(0, l.timer / 0.22) : 1;
         const beamW = l.width * (l.phase === 'fade' ? alpha : (0.9 + Math.random() * 0.22));
         ctx.lineCap = 'round';
-        ctx.strokeStyle = `rgba(244, 63, 94, ${0.55 * alpha})`;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.globalAlpha = 0.55 * alpha;
         ctx.lineWidth = beamW * 1.9;
         ctx.beginPath();
         ctx.moveTo(l.x1, l.y1);
         ctx.lineTo(l.x2, l.y2);
         ctx.stroke();
 
-        ctx.strokeStyle = `rgba(255, 241, 242, ${0.95 * alpha})`;
+        ctx.strokeStyle = '#fff1f2';
+        ctx.globalAlpha = 0.95 * alpha;
         ctx.lineWidth = beamW * 0.52;
         ctx.beginPath();
         ctx.moveTo(l.x1, l.y1);
@@ -324,17 +331,21 @@ function render() {
     ctx.restore();
   }
 
-  // Particles (fast fillRect for tiny embers, arc for larger sparks)
+  // Particles (fast fillRect for tiny embers + dirty-checked fillStyle across contiguous bursts)
   if (particles.length > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
+    let lastParticleColor = '';
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const alpha = Math.max(0, p.life / p.maxLife);
       const pr = p.size * alpha;
       if (pr <= 0.2) continue;
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color;
+      if (p.color !== lastParticleColor) {
+        lastParticleColor = p.color;
+        ctx.fillStyle = lastParticleColor;
+      }
       if (pr < 2.0) {
         const d = pr * 2;
         ctx.fillRect(p.x - pr, p.y - pr, d, d);
@@ -347,16 +358,21 @@ function render() {
     ctx.restore();
   }
 
-  // Floating Score Popups (zero shadowBlur; crisp dark outline for contrast)
+  // Floating Score Popups (pre-cached font string + dirty check to avoid CSS font re-parsing)
   if (floatTexts.length > 0) {
     ctx.save();
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(4, 6, 20, 0.78)';
+    let lastFont = '';
     for (let i = 0; i < floatTexts.length; i++) {
       const ft = floatTexts[i];
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-      ctx.font = `800 ${ft.size}px Inter, sans-serif`;
+      const f = ft.font || `800 ${ft.size}px Inter, sans-serif`;
+      if (f !== lastFont) {
+        lastFont = f;
+        ctx.font = lastFont;
+      }
       ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);

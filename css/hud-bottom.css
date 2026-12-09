@@ -11,6 +11,7 @@
   justify-content: space-between;
   gap: 12px;
   pointer-events: none;
+  contain: layout style;
   z-index: 10;
 }
 
@@ -65,6 +66,7 @@
 
 .nova-panel.ready::before {
   opacity: 0.5;
+  will-change: opacity, transform;
   animation: novaAuraPulse 1.4s infinite ease-in-out;
 }
 
@@ -164,15 +166,15 @@
   color: #ffffff;
   text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
   box-shadow:
-    0 0 26px rgba(168, 85, 247, 0.72),
-    0 0 14px rgba(34, 211, 238, 0.68),
-    0 0 46px rgba(168, 85, 247, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  animation: pulseGlow 1.4s infinite ease-in-out;
+    0 0 28px rgba(168, 85, 247, 0.78),
+    0 0 15px rgba(34, 211, 238, 0.72),
+    0 0 48px rgba(168, 85, 247, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
 .nova-btn.ready::before {
-  opacity: 0.82;
+  opacity: 0.84;
+  will-change: opacity, transform;
   animation: novaAuraPulse 1.4s infinite ease-in-out;
 }
 

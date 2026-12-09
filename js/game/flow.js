@@ -116,8 +116,10 @@ function startGame(skipTutorial = false) {
   orbSpawnTimer = 0.3;
   hazardSpawnTimer = (isHard ? 0.96 : 1.08) / Math.sqrt(areaScale);
   laserSpawnTimer = (isHard ? 5.8 : 10.0) / Math.sqrt(areaScale);
+  pendingCrossLaserTimer = 0;
   vortexSpawnTimer = (isHard ? 11.5 : 19.0) / Math.sqrt(areaScale);
   powerupSpawnTimer = 11;
+  pauseFrameRendered = false;
 
   // Rebuild shield pips & reset HUD dirty cache
   rebuildShieldPips();
@@ -141,6 +143,7 @@ function startGame(skipTutorial = false) {
 function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
+  pauseFrameRendered = false;
   overlayPause.classList.remove('hidden');
 }
 
@@ -148,6 +151,7 @@ function resumeGame() {
   if (state !== 'paused') return;
   blurActiveElement();
   state = 'playing';
+  pauseFrameRendered = false;
   lastTime = performance.now();
   const preserveAugInvuln = Boolean(typeof pointer !== 'undefined' && pointer.augmentInvuln);
   if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(preserveAugInvuln);

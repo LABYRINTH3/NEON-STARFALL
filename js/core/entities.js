@@ -55,5 +55,6 @@ let floatTexts = [];
 let orbSpawnTimer = 0;
 let hazardSpawnTimer = 0;
 let laserSpawnTimer = 0;
+let pendingCrossLaserTimer = 0;
 let vortexSpawnTimer = 0;
 let powerupSpawnTimer = 0;

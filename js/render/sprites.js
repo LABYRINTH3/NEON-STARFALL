@@ -1,6 +1,7 @@
 /* NEON STARFALL | js/render/sprites.js | Pre-rendered offscreen glow sprites & cached gradients for fast 60fps Canvas 2D */
 
 const glowSpriteCache = new Map();
+const nebulaSpriteCache = new Map();
 let cachedBgGrad = null;
 let cachedBgGradHeight = 0;
 let cachedOrbSprites = null;
@@ -85,7 +86,10 @@ function getOrbSprite(isGolden) {
 }
 
 function buildNebulaSprite(r, color) {
-  // Bake nebula radial gradient at modest resolution (192x192) and scale on blit
+  let cached = nebulaSpriteCache.get(color);
+  if (cached) return cached;
+
+  // Bake nebula radial gradient once per color at modest resolution (192x192) and reuse across resizes
   const size = 192;
   const half = size * 0.5;
   const c = createOffscreenCanvas(size, size);
@@ -97,6 +101,7 @@ function buildNebulaSprite(r, color) {
     sctx.fillStyle = g;
     sctx.fillRect(0, 0, size, size);
   }
+  nebulaSpriteCache.set(color, c);
   return c;
 }
 

@@ -317,7 +317,7 @@ function drawPointerOffsetGuide() {
   const accent = (ship && ship.accent) ? ship.accent : '#22d3ee';
   const ux = dx / dist;
   const uy = dy / dist;
-  const nowMs = performance.now();
+  const nowMs = frameNowMs || performance.now();
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -377,11 +377,12 @@ function drawPointerOffsetGuide() {
 
 function drawPlayer() {
   if (state === 'gameover') return;
+  const nowMs = frameNowMs || performance.now();
   const invulnNow = typeof isPlayerInvulnerable === 'function'
     ? isPlayerInvulnerable()
     : player.invuln > 0;
   if (invulnNow) {
-    const blinkClock = player.invuln > 0 ? player.invuln : performance.now() * 0.001;
+    const blinkClock = player.invuln > 0 ? player.invuln : nowMs * 0.001;
     if (Math.floor(blinkClock * 16) % 2 === 0) return;
   }
 
@@ -396,7 +397,6 @@ function drawPlayer() {
         cockpitOuter: '#0f172a',
         cockpitInner: '#e0f2fe'
       };
-  const nowMs = performance.now();
 
   // Luminous Plasma Trail
   const trailLen = player.trail.length;

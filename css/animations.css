@@ -1,21 +1,4 @@
-/* NEON STARFALL | css/animations.css | Shared keyframes: pulseGlow, pulseText */
-
-@keyframes pulseGlow {
-  0%, 100% {
-    box-shadow:
-      0 0 24px rgba(168, 85, 247, 0.68),
-      0 0 12px rgba(34, 211, 238, 0.62),
-      0 0 42px rgba(168, 85, 247, 0.36),
-      inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  }
-  50% {
-    box-shadow:
-      0 0 38px rgba(168, 85, 247, 0.95),
-      0 0 20px rgba(34, 211, 238, 0.9),
-      0 0 64px rgba(192, 132, 252, 0.52),
-      inset 0 1px 0 rgba(255, 255, 255, 0.48);
-  }
-}
+/* NEON STARFALL | css/animations.css | GPU-composited keyframes: novaAuraPulse, pulseText */
 
 @keyframes novaAuraPulse {
   0%, 100% {

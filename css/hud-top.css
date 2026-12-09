@@ -11,6 +11,7 @@
   justify-content: space-between;
   gap: 10px;
   pointer-events: none;
+  contain: layout style;
   z-index: 10;
 }
 

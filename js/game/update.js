@@ -1,5 +1,7 @@
 /* NEON STARFALL | js/game/update.js | Per-frame simulation: update(dt) */
 
+const activeSeekersScratch = [];
+
 function update(dt) {
   // Always animate backdrop
   const speedMult = state === 'playing'
@@ -38,33 +40,33 @@ function update(dt) {
     p.vx *= particleDrag;
     p.vy *= particleDrag;
     p.life -= dt;
-    if (p.life <= 0) particles.splice(i, 1);
+    if (p.life <= 0) removeParticleAt(i);
   }
 
+  const swLerp = Math.min(1, dt * 8.5);
   for (let i = shockwaves.length - 1; i >= 0; i--) {
     const sw = shockwaves[i];
-    sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8.5);
+    sw.r += (sw.maxR - sw.r) * swLerp;
     sw.alpha -= dt * 2.1;
-    if (sw.alpha <= 0) shockwaves.splice(i, 1);
+    if (sw.alpha <= 0) removeAtFast(shockwaves, i);
   }
 
   for (let i = floatTexts.length - 1; i >= 0; i--) {
     const ft = floatTexts[i];
     ft.y += ft.vy * dt;
     ft.life -= dt;
-    if (ft.life <= 0) floatTexts.splice(i, 1);
+    if (ft.life <= 0) removeAtFast(floatTexts, i);
   }
 
   if (state === 'start') {
     if (typeof updateStartShowcase === 'function') {
       updateStartShowcase(dt);
     } else {
-      const t = performance.now() * 0.002;
+      const t = (frameNowMs || performance.now()) * 0.002;
       player.x = width * 0.5 + Math.sin(t) * 34;
       player.y = height * 0.72 + Math.cos(t * 1.6) * 12;
       player.tilt = Math.cos(t) * 0.2;
-      player.trail.push({ x: player.x, y: player.y + 12 });
-      if (player.trail.length > 18) player.trail.shift();
+      pushPlayerTrail(player.x, player.y + 12, 18);
     }
     return;
   }
@@ -216,9 +218,8 @@ function update(dt) {
   const targetTilt = Math.max(-0.45, Math.min(0.45, player.vx * 0.0011));
   player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 12);
 
-  // Trail
-  player.trail.push({ x: player.x, y: player.y + 10 });
-  if (player.trail.length > 22) player.trail.shift();
+  // Trail (recycles point objects to avoid per-frame allocations)
+  pushPlayerTrail(player.x, player.y + 10, 22);
 
   // Spawning (scaled proportionally to viewport size; Normal +15%, Hardcore +30%)
   const isHard = difficulty === 'hard';
@@ -256,15 +257,20 @@ function update(dt) {
     powerupSpawnTimer = (12 + Math.random() * 6) * puScale;
   }
 
-  // Lv 3+: Plasma Laser Sweepers (Lv 6+: Cross-Beam Combo on wider screens)
+  // Lv 3+: Plasma Laser Sweepers (Lv 6+: Cross-Beam Combo synced to frame dt, no stale setTimeout)
+  if (pendingCrossLaserTimer > 0) {
+    pendingCrossLaserTimer -= dt;
+    if (pendingCrossLaserTimer <= 0) {
+      pendingCrossLaserTimer = 0;
+      spawnLaser();
+    }
+  }
   if (wave >= 3) {
     laserSpawnTimer -= dt;
     if (laserSpawnTimer <= 0) {
       spawnLaser();
       if ((wave >= 6 || (isHard && wave >= 5)) && (areaScale >= 0.65 || Math.random() < areaScale)) {
-        setTimeout(() => {
-          if (state === 'playing') spawnLaser();
-        }, isHard ? 380 : 420);
+        pendingCrossLaserTimer = isHard ? 0.38 : 0.42;
       }
       const baseLaser = isHard ? 7.3 : 10.8;
       const minLaser = isHard ? 3.6 : 4.2;
@@ -286,9 +292,10 @@ function update(dt) {
     }
   }
 
-  // Update Orbs (velocity-steering magnet: damps tangential drift so orbs snap in cleanly without orbiting)
+  // Update Orbs (squared distance fast-path + velocity-steering magnet + O(1) removal)
   const magMult = 1 + getAug('magnet') * 0.25;
   const magnetRange = (overdriveTimer > 0 ? 210 : 104) * magMult;
+  const magnetRangeSq = magnetRange * magnetRange;
   const magBaseSpeed = (overdriveTimer > 0 ? 640 : 420) * magMult;
   const magSteer = 1 - Math.exp(-dt * (overdriveTimer > 0 ? 14 : 9.5) * magMult);
   for (let i = orbs.length - 1; i >= 0; i--) {
@@ -297,9 +304,10 @@ function update(dt) {
 
     const dx = player.x - o.x;
     const dy = player.y - o.y;
-    const dist = Math.hypot(dx, dy);
+    const distSq = dx * dx + dy * dy;
 
-    if (dist < magnetRange && dist > 1) {
+    if (distSq < magnetRangeSq && distSq > 1) {
+      const dist = Math.sqrt(distSq);
       const pullSpeed = magBaseSpeed * (0.45 + 0.55 * (1 - dist / magnetRange));
       const desiredVx = (dx / dist) * pullSpeed;
       const desiredVy = (dy / dist) * pullSpeed;
@@ -310,8 +318,11 @@ function update(dt) {
     o.x += o.vx * dt;
     o.y += o.vy * dt;
 
-    // Collect
-    if (Math.hypot(player.x - o.x, player.y - o.y) < player.radius + o.r + 7) {
+    // Collect (squared distance check)
+    const cdx = player.x - o.x;
+    const cdy = player.y - o.y;
+    const collectR = player.radius + o.r + 7;
+    if (cdx * cdx + cdy * cdy < collectR * collectR) {
       const scoreMult = 1 + getAug('combo_master') * 0.2;
       const pts = Math.round((o.golden ? 150 : 50) * combo * scoreMult);
       score += pts;
@@ -324,14 +335,14 @@ function update(dt) {
       spawnParticles(o.x, o.y, col, o.golden ? 18 : 11, 50, 190, 1.8, 3.8);
       addShockwave(o.x, o.y, o.golden ? 65 : 42, col, 2.5);
       addFloatText(o.x, o.y - 10, `+${pts}`, col, o.golden ? 17 : 14);
-      orbs.splice(i, 1);
+      removeAtFast(orbs, i);
       addXp(o.golden ? 38 : 18);
       if (state !== 'playing') return;
       continue;
     }
 
     if (o.y > height + 40 || o.x < -50 || o.x > width + 50) {
-      orbs.splice(i, 1);
+      removeAtFast(orbs, i);
     }
   }
 
@@ -341,8 +352,10 @@ function update(dt) {
     p.rot += dt * 2.2;
     p.y += p.vy * dt;
 
-    const dist = Math.hypot(player.x - p.x, player.y - p.y);
-    if (dist < player.radius + p.r + 6) {
+    const pdx = player.x - p.x;
+    const pdy = player.y - p.y;
+    const pickR = player.radius + p.r + 6;
+    if (pdx * pdx + pdy * pdy < pickR * pickR) {
       sfxPowerup();
       if (p.kind === 'shield') {
         shields = Math.min(maxShields, shields + 1);
@@ -356,11 +369,11 @@ function update(dt) {
         spawnParticles(p.x, p.y, '#fde047', 22, 60, 240, 2, 4.5);
         addShockwave(p.x, p.y, 110, '#fde047', 3.5);
       }
-      powerups.splice(i, 1);
+      removeAtFast(powerups, i);
       continue;
     }
 
-    if (p.y > height + 40) powerups.splice(i, 1);
+    if (p.y > height + 40) removeAtFast(powerups, i);
   }
 
   // Update Gravity Vortices
@@ -375,18 +388,20 @@ function update(dt) {
         addShockwave(v.x, v.y, v.pullRadius * 0.6, '#a855f7', 2.5);
       }
     } else if (v.phase === 'active') {
-      // Pull player toward singularity
+      // Pull player toward singularity (squared distance check skips sqrt when far)
       const dx = v.x - player.x;
       const dy = v.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist < v.pullRadius && dist > 1) {
+      const distSq = dx * dx + dy * dy;
+      const pullRSq = v.pullRadius * v.pullRadius;
+      if (distSq < pullRSq && distSq > 1) {
+        const dist = Math.sqrt(distSq);
         const pullFactor = Math.pow(1 - dist / v.pullRadius, 1.3);
         player.x += (dx / dist) * v.strength * pullFactor * dt;
         player.y += (dy / dist) * v.strength * pullFactor * dt;
-      }
-      if (dist < v.coreRadius + player.radius * 0.7) {
-        damagePlayer('SINGULARITY!');
-        if (state !== 'playing') return;
+        if (dist < v.coreRadius + player.radius * 0.7) {
+          damagePlayer('SINGULARITY!');
+          if (state !== 'playing') return;
+        }
       }
       if (v.timer <= 0) {
         v.phase = 'collapse';
@@ -394,7 +409,7 @@ function update(dt) {
         spawnParticles(v.x, v.y, '#c084fc', 16, 40, 180, 2, 4);
       }
     } else {
-      if (v.timer <= 0) vortices.splice(i, 1);
+      if (v.timer <= 0) removeAtFast(vortices, i);
     }
   }
 
@@ -443,6 +458,15 @@ function update(dt) {
       const oa1 = orbitAngle + Math.PI;
       orbX1 = player.x + Math.cos(oa1) * orbitR;
       orbY1 = player.y + Math.sin(oa1) * orbitR;
+    }
+  }
+
+  // Collect active pursuing seekers once per frame so separation is O(S^2) instead of O(S*H)
+  activeSeekersScratch.length = 0;
+  for (let si = 0; si < hazards.length; si++) {
+    const sh = hazards[si];
+    if (sh && sh.type === 'seeker' && !sh.exiting) {
+      activeSeekersScratch.push(sh);
     }
   }
 
@@ -518,11 +542,10 @@ function update(dt) {
         h.vx += (desiredVx - h.vx) * Math.min(1, dt * seekerTurn);
         h.vy += (desiredVy - h.vy) * Math.min(1, dt * seekerTurn);
 
-        // Gentle repulsion between nearby seekers so drones fan out instead of stacking in a train
-        for (let j = 0; j < hazards.length; j++) {
-          if (j === i) continue;
-          const other = hazards[j];
-          if (!other || other.type !== 'seeker' || other.exiting) continue;
+        // Gentle repulsion between nearby seekers (O(S^2) over active seekers only)
+        for (let j = 0; j < activeSeekersScratch.length; j++) {
+          const other = activeSeekersScratch[j];
+          if (other === h) continue;
           const sx = h.x - other.x;
           const sy = h.y - other.y;
           const sDistSq = sx * sx + sy * sy;
@@ -579,14 +602,15 @@ function update(dt) {
       h.y += h.vy * dt * hazardTimeScale;
     } else {
       h.rot += h.rotSpeed * dt * hazardTimeScale;
-      // Curve meteors slightly near active gravity vortices
+      // Curve meteors slightly near active gravity vortices (squared distance check)
       for (let vIdx = 0; vIdx < vortices.length; vIdx++) {
         const v = vortices[vIdx];
         if (v.phase !== 'active') continue;
         const vdx = v.x - h.x;
         const vdy = v.y - h.y;
-        const vdist = Math.hypot(vdx, vdy);
-        if (vdist < v.pullRadius && vdist > 12) {
+        const vDistSq = vdx * vdx + vdy * vdy;
+        if (vDistSq < v.pullRadius * v.pullRadius && vDistSq > 144) {
+          const vdist = Math.sqrt(vDistSq);
           h.vx += (vdx / vdist) * 240 * dt;
           h.vy += (vdy / vdist) * 240 * dt;
         }
@@ -637,18 +661,18 @@ function update(dt) {
       if (intercepted) continue;
     }
 
-    // Subtle ember trail (skip when particles are near cap)
+    // Subtle ember trail (uses pooled particles — zero allocation)
     if (particles.length < MAX_PARTICLES - 20 && Math.random() < 0.22) {
-      particles.push({
-        x: h.x + (Math.random() - 0.5) * h.r * 0.8,
-        y: h.y + (Math.random() - 0.5) * h.r * 0.8,
-        vx: -h.vx * 0.15,
-        vy: -h.vy * 0.15,
-        size: 1.6 + Math.random() * 1.8,
-        color: h.color,
-        life: 0.28,
-        maxLife: 0.28
-      });
+      pushParticle(
+        h.x + (Math.random() - 0.5) * h.r * 0.8,
+        h.y + (Math.random() - 0.5) * h.r * 0.8,
+        -h.vx * 0.15,
+        -h.vy * 0.15,
+        1.6 + Math.random() * 1.8,
+        h.color,
+        0.28,
+        0.28
+      );
     }
 
     // Collision with Player (squared distance check)

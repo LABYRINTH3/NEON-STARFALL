@@ -371,8 +371,7 @@ function updateStartShowcase(dt) {
   player.y = Math.max(height * 0.16, Math.min(height - 50, player.y + player.vy * dt));
   const targetTilt = Math.max(-0.42, Math.min(0.42, player.vx * 0.0018));
   player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 8);
-  player.trail.push({ x: player.x, y: player.y + 11 });
-  if (player.trail.length > 22) player.trail.shift();
+  pushPlayerTrail(player.x, player.y + 11, 22);
 
   // Periodic silent Nova Pulse demonstration
   showcaseState.novaTimer -= dt;
@@ -545,18 +544,18 @@ function updateStartShowcase(dt) {
       h.y += h.vy * dt;
     }
 
-    // Subtle ember trails
+    // Subtle ember trails (pooled particles — zero allocation)
     if (particles.length < MAX_PARTICLES - 60 && Math.random() < 0.14) {
-      particles.push({
-        x: h.x + (Math.random() - 0.5) * h.r * 0.7,
-        y: h.y + (Math.random() - 0.5) * h.r * 0.7,
-        vx: -h.vx * 0.12,
-        vy: -h.vy * 0.12,
-        size: 1.5 + Math.random() * 1.5,
-        color: h.color,
-        life: 0.24,
-        maxLife: 0.24
-      });
+      pushParticle(
+        h.x + (Math.random() - 0.5) * h.r * 0.7,
+        h.y + (Math.random() - 0.5) * h.r * 0.7,
+        -h.vx * 0.12,
+        -h.vy * 0.12,
+        1.5 + Math.random() * 1.5,
+        h.color,
+        0.24,
+        0.24
+      );
     }
 
     // If a hazard gets too close to demo ship, harmlessly dissolve it into a neat spark

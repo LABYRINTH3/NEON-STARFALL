@@ -1,7 +1,7 @@
 /* NEON STARFALL | js/core/dom.js | Canvas context and DOM element references */
 
 const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
 const gameShell = document.getElementById('game-shell');
 
 // DOM elements

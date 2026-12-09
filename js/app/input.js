@@ -35,11 +35,13 @@ function armPointerResumeOffset(grantInvuln = false) {
   pointer.augmentInvuln = Boolean(grantInvuln);
 }
 
-// Pointer & Touch Controls
+// Pointer & Touch Controls (uses cached canvas rect to avoid forced layout reflow on every pointermove)
 function updatePointer(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
-  const x = clientX - rect.left;
-  const y = clientY - rect.top;
+  if (!canvasRectReady && typeof refreshCanvasRect === 'function') {
+    refreshCanvasRect();
+  }
+  const x = clientX - canvasRectLeft;
+  const y = clientY - canvasRectTop;
   const wasInactive = !pointer.active;
 
   pointer.x = x;

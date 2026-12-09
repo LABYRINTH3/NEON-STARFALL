@@ -4,8 +4,13 @@
 let width = 0;
 let height = 0;
 let dpr = 1;
+let canvasRectLeft = 0;
+let canvasRectTop = 0;
+let canvasRectReady = false;
 let animFrameId = null;
 let lastTime = 0;
+let frameNowMs = 0;
+let pauseFrameRendered = false;
 
 // Game State
 let state = 'start'; // 'start' | 'playing' | 'paused' | 'levelup' | 'levelup_closing' | 'gameover'
