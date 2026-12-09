@@ -40,14 +40,7 @@ function triggerNova() {
     }
   }
 
-  // Neutralize lasers & gravity vortices within blastRadius (or entire screen at max level)
-  for (let i = lasers.length - 1; i >= 0; i--) {
-    const l = lasers[i];
-    if (isMaxNova || distToSegment(player.x, player.y, l.x1, l.y1, l.x2, l.y2) <= blastRadius) {
-      lasers.splice(i, 1);
-      cleared++;
-    }
-  }
+  // Neutralize gravity vortices within blastRadius (or entire screen at max level); lasers are immune to Nova
   for (let i = vortices.length - 1; i >= 0; i--) {
     const v = vortices[i];
     if (isMaxNova || Math.hypot(v.x - player.x, v.y - player.y) <= blastRadius) {

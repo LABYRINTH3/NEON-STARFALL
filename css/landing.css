@@ -310,6 +310,88 @@
   border-color: rgba(244, 63, 94, 0.48);
 }
 
+/* Starship Cosmetic Picker inside Launch Console */
+.ship-picker-field {
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.ship-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.ship-picker-head .nickname-label {
+  margin-bottom: 0;
+}
+
+.ship-picker-name {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+  transition: color 0.2s ease;
+}
+
+.ship-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ship-slot {
+  --ship-accent: #22d3ee;
+  position: relative;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(255, 255, 255, 0.04);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ship-slot svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+  opacity: 0.72;
+  transition: transform 0.18s ease, opacity 0.18s ease, filter 0.2s ease;
+}
+
+.ship-slot:hover {
+  border-color: rgba(226, 232, 240, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
+.ship-slot:hover svg {
+  opacity: 0.95;
+  transform: scale(1.06);
+}
+
+.ship-slot.active {
+  border-color: var(--ship-accent);
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--ship-accent) 26%, transparent), rgba(10, 16, 40, 0.72));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ship-accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.ship-slot.active svg {
+  opacity: 1;
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 6px var(--ship-accent));
+}
+
+.ship-slot:active {
+  transform: scale(0.95);
+}
+
 /* Mode switch refinement inside console */
 #overlay-start .mode-switch {
   margin-bottom: 16px;
@@ -384,48 +466,6 @@
   background: rgba(34, 211, 238, 0.1);
   border-color: rgba(34, 211, 238, 0.45);
   color: #ffffff;
-}
-
-/* Compact Keycap Control Bar inside Console */
-.console-controls {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  text-align: left;
-}
-
-.console-ctrl-item {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 8px 10px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.console-ctrl-label {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #64748b;
-  text-transform: uppercase;
-}
-
-.console-ctrl-key {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #e2e8f0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.console-ctrl-key.accent {
-  color: #67e8f9;
 }
 
 /* Keep visitor badge cleanly aligned with topbar */
@@ -596,6 +636,29 @@
     font-size: 13.5px;
   }
 
+  .ship-picker-field {
+    margin-bottom: 10px;
+  }
+
+  .ship-picker-head {
+    margin-bottom: 5px;
+  }
+
+  .ship-picker-grid {
+    gap: 5px;
+  }
+
+  .ship-slot {
+    height: 42px;
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .ship-slot svg {
+    width: 26px;
+    height: 26px;
+  }
+
   #overlay-start .mode-switch {
     margin-bottom: 10px;
   }
@@ -603,20 +666,6 @@
   .landing-cta {
     padding: 12px 16px;
     font-size: 15px;
-  }
-
-  .console-controls {
-    margin-top: 10px;
-    padding-top: 9px;
-    gap: 6px;
-  }
-
-  .console-ctrl-item {
-    padding: 6px 8px;
-  }
-
-  .console-ctrl-key {
-    font-size: 11px;
   }
 
   #overlay-start .recaptcha-legal {

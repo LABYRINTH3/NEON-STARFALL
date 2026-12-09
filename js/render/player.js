@@ -1,20 +1,324 @@
-/* NEON STARFALL | js/render/player.js | Player ship, trail, auras, orbital satellites (zero shadowBlur) */
+/* NEON STARFALL | js/render/player.js | Multi-ship renderer, trails, auras, orbital satellites (zero shadowBlur) */
 
-let cachedHullGrad = null;
+const shipHullGradCache = new Map();
 
-function getHullGradient() {
-  if (!cachedHullGrad) {
-    cachedHullGrad = ctx.createLinearGradient(0, -20, 0, 16);
-    cachedHullGrad.addColorStop(0, '#ffffff');
-    cachedHullGrad.addColorStop(0.55, '#67e8f9');
-    cachedHullGrad.addColorStop(1, '#3b82f6');
+function getShipHullGradient(ship) {
+  let grad = shipHullGradCache.get(ship.id);
+  if (grad) return grad;
+
+  if (ship.id === 'saucer') {
+    grad = ctx.createRadialGradient(-4, -5, 2, 0, 0, 18);
+    grad.addColorStop(0, ship.hullStops[0]);
+    grad.addColorStop(0.5, ship.hullStops[1]);
+    grad.addColorStop(1, ship.hullStops[2]);
+  } else {
+    grad = ctx.createLinearGradient(0, -22, 0, 16);
+    grad.addColorStop(0, ship.hullStops[0]);
+    grad.addColorStop(0.52, ship.hullStops[1]);
+    grad.addColorStop(1, ship.hullStops[2]);
   }
-  return cachedHullGrad;
+  shipHullGradCache.set(ship.id, grad);
+  return grad;
+}
+
+function drawFlameJet(x, y, halfW, len, outerColor) {
+  ctx.fillStyle = outerColor;
+  ctx.beginPath();
+  ctx.moveTo(x - halfW, y);
+  ctx.lineTo(x + halfW, y);
+  ctx.lineTo(x, y + len);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(x - halfW * 0.52, y);
+  ctx.lineTo(x + halfW * 0.52, y);
+  ctx.lineTo(x, y + len * 0.54);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawShipModel(ship, flameColor, nowMs) {
+  const flameLen = 13 + Math.random() * 9;
+  const hullGrad = getShipHullGradient(ship);
+
+  if (ship.id === 'interceptor') {
+    // Twin Fang: dual forward-prong interceptor with twin thruster jets
+    drawFlameJet(-9, 13, 4.2, flameLen * 0.95, flameColor);
+    drawFlameJet(9, 13, 4.2, flameLen * 0.95, flameColor);
+
+    ctx.fillStyle = hullGrad;
+    ctx.beginPath();
+    ctx.moveTo(-8, -20);
+    ctx.lineTo(-3, -5);
+    ctx.lineTo(3, -5);
+    ctx.lineTo(8, -20);
+    ctx.lineTo(14, 0);
+    ctx.lineTo(18, 13);
+    ctx.lineTo(9, 15);
+    ctx.lineTo(6, 8);
+    ctx.lineTo(-6, 8);
+    ctx.lineTo(-9, 15);
+    ctx.lineTo(-18, 13);
+    ctx.lineTo(-14, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Central bridge cockpit
+    ctx.fillStyle = ship.cockpitOuter;
+    ctx.beginPath();
+    ctx.moveTo(0, -4.5);
+    ctx.lineTo(4.8, 3.5);
+    ctx.lineTo(0, 7.2);
+    ctx.lineTo(-4.8, 3.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = ship.cockpitInner;
+    ctx.beginPath();
+    ctx.moveTo(0, -2.2);
+    ctx.lineTo(2.4, 2.8);
+    ctx.lineTo(0, 5);
+    ctx.lineTo(-2.4, 2.8);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (ship.id === 'stealth') {
+    // Phantom Delta: angular stealth wing with wide neon slit thruster
+    drawFlameJet(0, 11, 6.8, flameLen * 0.85, flameColor);
+
+    ctx.fillStyle = hullGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -20);
+    ctx.lineTo(19, 7);
+    ctx.lineTo(14, 14);
+    ctx.lineTo(7, 9);
+    ctx.lineTo(0, 14);
+    ctx.lineTo(-7, 9);
+    ctx.lineTo(-14, 14);
+    ctx.lineTo(-19, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Stealth faceted ridge highlight
+    ctx.strokeStyle = 'rgba(236, 253, 245, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -19);
+    ctx.lineTo(0, 13);
+    ctx.stroke();
+
+    // Angular visor cockpit
+    ctx.fillStyle = ship.cockpitOuter;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(7.2, 1);
+    ctx.lineTo(0, 4.2);
+    ctx.lineTo(-7.2, 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = ship.cockpitInner;
+    ctx.beginPath();
+    ctx.moveTo(-4.8, -0.8);
+    ctx.lineTo(0, -6.2);
+    ctx.lineTo(4.8, -0.8);
+    ctx.lineTo(0, 1.4);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (ship.id === 'phoenix') {
+    // Solar Phoenix: swept feathered dual-wings with tri-flare afterburner
+    drawFlameJet(0, 14, 5.2, flameLen * 1.12, flameColor);
+    drawFlameJet(-11, 12, 2.6, flameLen * 0.55, flameColor);
+    drawFlameJet(11, 12, 2.6, flameLen * 0.55, flameColor);
+
+    ctx.fillStyle = hullGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -21);
+    ctx.lineTo(6, -5);
+    ctx.lineTo(19, 2);
+    ctx.lineTo(12, 7);
+    ctx.lineTo(16, 15);
+    ctx.lineTo(5, 10);
+    ctx.lineTo(0, 16);
+    ctx.lineTo(-5, 10);
+    ctx.lineTo(-16, 15);
+    ctx.lineTo(-12, 7);
+    ctx.lineTo(-19, 2);
+    ctx.lineTo(-6, -5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = ship.cockpitOuter;
+    ctx.beginPath();
+    ctx.moveTo(0, -11);
+    ctx.lineTo(4.2, 3);
+    ctx.lineTo(0, 7.2);
+    ctx.lineTo(-4.2, 3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = ship.cockpitInner;
+    ctx.beginPath();
+    ctx.moveTo(0, -8.5);
+    ctx.lineTo(2.2, 1.8);
+    ctx.lineTo(0, 4.4);
+    ctx.lineTo(-2.2, 1.8);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (ship.id === 'valkyrie') {
+    // Crimson Valkyrie: needle-nose canard interceptor with twin rear jets
+    drawFlameJet(-4.8, 13, 3.3, flameLen * 0.98, flameColor);
+    drawFlameJet(4.8, 13, 3.3, flameLen * 0.98, flameColor);
+
+    ctx.fillStyle = hullGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -22);
+    ctx.lineTo(4, -8);
+    ctx.lineTo(13, -5);
+    ctx.lineTo(6, 0);
+    ctx.lineTo(18, 14);
+    ctx.lineTo(7, 11);
+    ctx.lineTo(4, 15);
+    ctx.lineTo(0, 11);
+    ctx.lineTo(-4, 15);
+    ctx.lineTo(-7, 11);
+    ctx.lineTo(-18, 14);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-13, -5);
+    ctx.lineTo(-4, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = ship.cockpitOuter;
+    ctx.beginPath();
+    ctx.moveTo(0, -12.5);
+    ctx.lineTo(3.5, 2);
+    ctx.lineTo(0, 6);
+    ctx.lineTo(-3.5, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = ship.cockpitInner;
+    ctx.beginPath();
+    ctx.moveTo(0, -9.8);
+    ctx.lineTo(1.9, 1.2);
+    ctx.lineTo(0, 3.8);
+    ctx.lineTo(-1.9, 1.2);
+    ctx.closePath();
+    ctx.fill();
+    return;
+  }
+
+  if (ship.id === 'saucer') {
+    // Cosmo UFO: glowing grav-disc with rotating perimeter lights and glass dome
+    const pulseR = 16.5 + Math.sin(nowMs * 0.008) * 1.4;
+    ctx.strokeStyle = flameColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, pulseR + 2.2, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Main saucer hull
+    ctx.fillStyle = hullGrad;
+    ctx.strokeStyle = '#5eead4';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Rotating perimeter running lights
+    const spin = nowMs * 0.0032;
+    for (let k = 0; k < 6; k++) {
+      const ang = spin + (k / 6) * Math.PI * 2;
+      const lx = Math.cos(ang) * 12.2;
+      const ly = Math.sin(ang) * 12.2;
+      ctx.fillStyle = k % 2 === 0 ? '#5eead4' : '#f0abfc';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 1.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Center crystal glass dome
+    ctx.fillStyle = ship.cockpitOuter;
+    ctx.strokeStyle = '#99f6e4';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = ship.cockpitInner;
+    ctx.beginPath();
+    ctx.arc(-1.8, -1.8, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-2.6, -2.6, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+
+  // Default: Classic Starfighter
+  drawFlameJet(0, 10, 6, flameLen, flameColor);
+
+  ctx.fillStyle = hullGrad;
+  ctx.beginPath();
+  ctx.moveTo(0, -21);
+  ctx.lineTo(17, 13);
+  ctx.lineTo(6, 9);
+  ctx.lineTo(0, 15);
+  ctx.lineTo(-6, 9);
+  ctx.lineTo(-17, 13);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = ship.cockpitOuter;
+  ctx.beginPath();
+  ctx.moveTo(0, -10);
+  ctx.lineTo(5, 3);
+  ctx.lineTo(0, 6);
+  ctx.lineTo(-5, 3);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = ship.cockpitInner;
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.lineTo(2.6, 1);
+  ctx.lineTo(0, 3);
+  ctx.lineTo(-2.6, 1);
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawPlayer() {
   if (state === 'gameover') return;
   if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) return;
+
+  const ship = typeof getCurrentShip === 'function'
+    ? getCurrentShip()
+    : {
+        id: 'starfighter',
+        accent: '#22d3ee',
+        trail: '#22d3ee',
+        flame: 'rgba(34, 211, 238, 0.85)',
+        hullStops: ['#ffffff', '#67e8f9', '#3b82f6'],
+        cockpitOuter: '#0f172a',
+        cockpitInner: '#e0f2fe'
+      };
+  const nowMs = performance.now();
 
   // Luminous Plasma Trail
   const trailLen = player.trail.length;
@@ -22,7 +326,7 @@ function drawPlayer() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
-    const trailRgb = overdriveTimer > 0 ? '#fbbf24' : '#22d3ee';
+    const trailRgb = overdriveTimer > 0 ? '#fbbf24' : ship.trail;
     const maxAlpha = overdriveTimer > 0 ? 0.65 : 0.6;
     ctx.strokeStyle = trailRgb;
     for (let i = 1; i < trailLen; i++) {
@@ -84,67 +388,21 @@ function drawPlayer() {
 
   ctx.save();
   ctx.translate(player.x, player.y);
-  ctx.rotate(player.tilt);
+  ctx.rotate(ship.id === 'saucer' ? player.tilt * 0.45 : player.tilt);
 
   // Overdrive or Nova Ready Aura + Ship outer glow (hardware-blitted glow sprite)
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const shipGlowColor = overdriveTimer > 0 ? '#fbbf24' : '#22d3ee';
-  drawGlow(0, -2, 32, shipGlowColor, 0.72);
+  const shipGlowColor = overdriveTimer > 0 ? '#fbbf24' : ship.accent;
+  drawGlow(0, -2, 32, shipGlowColor, 0.74);
   if (overdriveTimer > 0 || novaCharge >= 100) {
-    const auraR = 34 + Math.sin(performance.now() * 0.01) * 4;
+    const auraR = 34 + Math.sin(nowMs * 0.01) * 4;
     drawGlow(0, 0, auraR, overdriveTimer > 0 ? '#fbbf24' : '#a855f7', 0.85);
   }
   ctx.restore();
 
-  // Thruster flame
-  const flameLen = 14 + Math.random() * 10;
-  ctx.fillStyle = overdriveTimer > 0 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(34, 211, 238, 0.85)';
-  ctx.beginPath();
-  ctx.moveTo(-6, 10);
-  ctx.lineTo(6, 10);
-  ctx.lineTo(0, 10 + flameLen);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(-3.2, 10);
-  ctx.lineTo(3.2, 10);
-  ctx.lineTo(0, 10 + flameLen * 0.55);
-  ctx.closePath();
-  ctx.fill();
-
-  // Main starfighter hull
-  ctx.fillStyle = getHullGradient();
-  ctx.beginPath();
-  ctx.moveTo(0, -21);
-  ctx.lineTo(17, 13);
-  ctx.lineTo(6, 9);
-  ctx.lineTo(0, 15);
-  ctx.lineTo(-6, 9);
-  ctx.lineTo(-17, 13);
-  ctx.closePath();
-  ctx.fill();
-
-  // Inner cockpit crystal
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath();
-  ctx.moveTo(0, -10);
-  ctx.lineTo(5, 3);
-  ctx.lineTo(0, 6);
-  ctx.lineTo(-5, 3);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#e0f2fe';
-  ctx.beginPath();
-  ctx.moveTo(0, -8);
-  ctx.lineTo(2.6, 1);
-  ctx.lineTo(0, 3);
-  ctx.lineTo(-2.6, 1);
-  ctx.closePath();
-  ctx.fill();
+  const flameColor = overdriveTimer > 0 ? 'rgba(251, 191, 36, 0.9)' : ship.flame;
+  drawShipModel(ship, flameColor, nowMs);
 
   ctx.restore();
 }

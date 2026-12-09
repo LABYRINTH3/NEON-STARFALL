@@ -207,6 +207,14 @@
             <div class="nickname-hint" id="nickname-hint" aria-live="polite"></div>
           </div>
 
+          <div class="ship-picker-field" aria-label="우주선 디자인 선택">
+            <div class="ship-picker-head">
+              <span class="nickname-label">STARSHIP</span>
+              <span class="ship-picker-name" id="ship-picker-name">스타파이터</span>
+            </div>
+            <div class="ship-picker-grid" id="ship-picker-grid" role="radiogroup" aria-label="우주선 선택"></div>
+          </div>
+
           <div class="mode-switch" role="group" aria-label="난이도 선택">
             <button class="mode-btn active" id="mode-normal" type="button">보통 모드</button>
             <button class="mode-btn" id="mode-hard" type="button">하드코어</button>
@@ -222,21 +230,7 @@
             </span>
           </button>
 
-          <button class="secondary-btn landing-rank-btn" id="btn-open-ranking" type="button">
-            <span aria-hidden="true">🏆</span>
-            <span>TOP 20 랭킹 보기</span>
-          </button>
-
-          <div class="console-controls" aria-label="조작 안내">
-            <div class="console-ctrl-item">
-              <span class="console-ctrl-label">기체 조종</span>
-              <span class="console-ctrl-key">마우스 / 터치 / WASD</span>
-            </div>
-            <div class="console-ctrl-item">
-              <span class="console-ctrl-label">노바 펄스 발동</span>
-              <span class="console-ctrl-key accent" id="ctrl-nova-key">Space / 클릭</span>
-            </div>
-          </div>
+          <button class="secondary-btn landing-rank-btn" id="btn-open-ranking" type="button">TOP 20 랭킹</button>
         </aside>
       </div>
 
@@ -385,6 +379,7 @@
   <script src="js/audio/bgm.js"></script>
   <script src="js/audio/sfx.js"></script>
   <script src="js/core/state.js"></script>
+  <script src="js/core/ships.js"></script>
   <script src="js/augments/data.js"></script>
   <script src="js/augments/dock.js"></script>
   <script src="js/augments/levelup.js"></script>

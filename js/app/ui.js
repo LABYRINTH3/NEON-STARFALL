@@ -1,5 +1,59 @@
 /* NEON STARFALL | js/app/ui.js | UI button listeners */
 
+function selectShip(shipId, withEffect = false) {
+  if (typeof getShipById !== 'function') return;
+  const ship = getShipById(shipId);
+  selectedShipId = ship.id;
+  saveSelectedShip(ship.id);
+
+  const nameEl = document.getElementById('ship-picker-name');
+  if (nameEl) {
+    nameEl.textContent = ship.name;
+    nameEl.style.color = ship.accent;
+  }
+
+  const gridEl = document.getElementById('ship-picker-grid');
+  if (gridEl && gridEl.children) {
+    for (let i = 0; i < gridEl.children.length; i++) {
+      const btn = gridEl.children[i];
+      const active = btn.dataset && btn.dataset.shipId === ship.id;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+  }
+
+  if (withEffect) {
+    initAudio();
+    sfxClick();
+    if (state === 'start') {
+      addShockwave(player.x, player.y, 76, ship.accent, 3);
+      spawnParticles(player.x, player.y, ship.accent, 14, 50, 180, 1.8, 3.6);
+    }
+  }
+}
+
+function initShipPickerUI() {
+  const gridEl = document.getElementById('ship-picker-grid');
+  if (!gridEl || typeof SHIPS === 'undefined') return;
+
+  gridEl.innerHTML = '';
+  for (let i = 0; i < SHIPS.length; i++) {
+    const ship = SHIPS[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ship-slot';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-label', ship.name);
+    btn.title = ship.name;
+    btn.dataset.shipId = ship.id;
+    btn.style.setProperty('--ship-accent', ship.accent);
+    btn.innerHTML = ship.svg;
+    btn.addEventListener('click', () => selectShip(ship.id, true));
+    gridEl.appendChild(btn);
+  }
+  selectShip(selectedShipId, false);
+}
+
 function syncStartModeUI() {
   const isHard = difficulty === 'hard';
   modeNormalBtn.classList.toggle('active', !isHard);

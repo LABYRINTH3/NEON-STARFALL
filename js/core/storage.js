@@ -8,7 +8,8 @@ const STORAGE_KEYS = {
   localRankPrefix: 'neon_starfall_ranks_v1_',
   localVisits: 'neon_starfall_visits_v1',
   visitDateSynced: 'neon_starfall_visit_date_v1',
-  mobileTutorialSeen: 'neon_starfall_mobile_tut_v1'
+  mobileTutorialSeen: 'neon_starfall_mobile_tut_v1',
+  selectedShip: 'neon_starfall_ship_v1'
 };
 
 function safeStorageGet(key) {
@@ -119,4 +120,12 @@ function hasSeenMobileTutorial() {
 
 function markMobileTutorialSeen() {
   safeStorageSet(STORAGE_KEYS.mobileTutorialSeen, '1');
+}
+
+function loadSelectedShip() {
+  return (safeStorageGet(STORAGE_KEYS.selectedShip) || 'starfighter').trim();
+}
+
+function saveSelectedShip(shipId) {
+  safeStorageSet(STORAGE_KEYS.selectedShip, String(shipId || 'starfighter'));
 }

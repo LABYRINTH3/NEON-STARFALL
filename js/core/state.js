@@ -10,6 +10,7 @@ let lastTime = 0;
 // Game State
 let state = 'start'; // 'start' | 'playing' | 'paused' | 'levelup' | 'gameover'
 let difficulty = 'normal'; // 'normal' | 'hard'
+let selectedShipId = loadSelectedShip();
 let playerNickname = loadNickname();
 let score = 0;
 let bestScore = loadBest(difficulty);

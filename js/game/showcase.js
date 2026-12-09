@@ -187,12 +187,6 @@ function triggerShowcaseNova() {
       hazards.splice(i, 1);
     }
   }
-  for (let i = lasers.length - 1; i >= 0; i--) {
-    const l = lasers[i];
-    if (distToSegment(player.x, player.y, l.x1, l.y1, l.x2, l.y2) <= blastR) {
-      lasers.splice(i, 1);
-    }
-  }
 }
 
 function seedStartShowcase() {

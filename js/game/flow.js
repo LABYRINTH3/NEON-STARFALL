@@ -115,8 +115,9 @@ function startGame(skipTutorial = false) {
   rebuildOwnedAugmentsHUD();
   updateHUD();
 
-  addShockwave(player.x, player.y, 140, '#22d3ee', 4);
-  spawnParticles(player.x, player.y, '#22d3ee', 20, 60, 220, 2, 4);
+  const launchCol = typeof getCurrentShip === 'function' ? getCurrentShip().accent : '#22d3ee';
+  addShockwave(player.x, player.y, 140, launchCol, 4);
+  spawnParticles(player.x, player.y, launchCol, 20, 60, 220, 2, 4);
   sfxStart();
   startBgm();
 }
