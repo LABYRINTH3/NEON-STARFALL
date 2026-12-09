@@ -12,6 +12,34 @@ function sfxClick() {
   playSynthVoice({ freq: 1320, duration: 0.05, type: 'triangle', volume: 0.05, attack: 0.002, filterFreq: 4200 });
 }
 
+let lastDialTickMs = 0;
+
+function sfxDialTick(dir = 1) {
+  const now = performance.now();
+  if (now - lastDialTickMs < 35) return;
+  lastDialTickMs = now;
+  const up = dir >= 0;
+  // Subtle mechanical rotary detent tick
+  playNoiseBurst({
+    duration: 0.022,
+    volume: 0.042,
+    filterType: 'bandpass',
+    startFreq: up ? 3900 : 3300,
+    endFreq: up ? 1900 : 1600,
+    q: 3.4,
+    attack: 0.001
+  });
+  playSynthVoice({
+    freq: up ? 1260 : 1100,
+    endFreq: up ? 820 : 720,
+    duration: 0.036,
+    type: 'triangle',
+    volume: 0.046,
+    attack: 0.0015,
+    filterFreq: 3200
+  });
+}
+
 function sfxStart() {
   const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
   notes.forEach((f, idx) => {

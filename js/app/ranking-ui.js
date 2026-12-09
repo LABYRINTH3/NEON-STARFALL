@@ -132,7 +132,7 @@ async function submitAndRenderGameOverRank(mode, nickname, finalScore, finalWave
   if (result.updatedRecord) {
     gameoverRankBox.classList.toggle('top-rank', isTop20);
     if (isTop20) {
-      resRankPill.textContent = result.runRank === 1 ? '👑 1위 달성' : 'TOP 20 진입';
+      resRankPill.textContent = result.runRank === 1 ? '1위 달성' : 'TOP 20 진입';
       resRankPill.style.display = 'inline-block';
     } else {
       resRankPill.style.display = 'none';

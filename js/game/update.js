@@ -69,6 +69,14 @@ function update(dt) {
     return;
   }
 
+  if (state === 'levelup_closing') {
+    levelupResumeTimer -= dt;
+    if (levelupResumeTimer <= 0 && typeof finishLevelUpClose === 'function') {
+      finishLevelUpClose();
+    }
+    return;
+  }
+
   if (state !== 'playing') return;
 
   elapsed += dt;

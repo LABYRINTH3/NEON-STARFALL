@@ -27,7 +27,7 @@
   max-width: 440px;
   background: rgba(10, 15, 38, 0.84);
   border: 1px solid rgba(148, 163, 184, 0.24);
-  border-radius: 24px;
+  border-radius: 18px;
   padding: 28px 26px;
   text-align: center;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 211, 238, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
@@ -76,7 +76,7 @@
 .ctrl-box {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: 9px;
   padding: 10px 6px;
 }
 
@@ -97,7 +97,7 @@
   gap: 8px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: 9px;
   padding: 4px;
   margin-bottom: 20px;
 }
@@ -105,7 +105,7 @@
 .mode-btn {
   flex: 1;
   padding: 9px 10px;
-  border-radius: 9px;
+  border-radius: 7px;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -124,7 +124,7 @@
 .primary-btn {
   width: 100%;
   padding: 15px 20px;
-  border-radius: 14px;
+  border-radius: 10px;
   border: none;
   background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 55%, #ec4899 100%);
   color: #ffffff;
@@ -150,7 +150,7 @@
   width: 100%;
   margin-top: 10px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 9px;
   border: 1px solid rgba(148, 163, 184, 0.25);
   background: rgba(255, 255, 255, 0.05);
   color: #e2e8f0;
@@ -174,7 +174,7 @@
 .result-box {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 12px 8px;
 }
 

@@ -1,8 +1,108 @@
 /* NEON STARFALL | js/app/ui.js | UI button listeners */
 
-function selectShip(shipId, withEffect = false) {
-  if (typeof getShipById !== 'function') return;
-  const ship = getShipById(shipId);
+const shipDial = {
+  pos: 0,
+  target: 0,
+  activeIdx: 0,
+  dragging: false,
+  dragStartX: 0,
+  dragStartPos: 0,
+  lastX: 0,
+  lastTime: 0,
+  velocity: 0,
+  moved: false,
+  rafId: null,
+  pulseTimer: null,
+  wheelAccum: 0,
+  bound: false
+};
+
+function wrapShipIndex(n) {
+  const count = typeof SHIPS !== 'undefined' && SHIPS.length ? SHIPS.length : 1;
+  return ((Math.round(n) % count) + count) % count;
+}
+
+function getShipIndexById(shipId) {
+  if (typeof SHIPS === 'undefined') return 0;
+  for (let i = 0; i < SHIPS.length; i++) {
+    if (SHIPS[i].id === shipId) return i;
+  }
+  return 0;
+}
+
+function shortestShipStep(fromFloat, toIdx) {
+  const n = SHIPS.length;
+  const curIdx = wrapShipIndex(fromFloat);
+  let delta = ((toIdx - curIdx) % n + n) % n;
+  if (delta > n / 2) delta -= n;
+  return Math.round(fromFloat) + delta;
+}
+
+function triggerDialPulse() {
+  const wrap = document.getElementById('ship-dial-wrap');
+  if (!wrap || !wrap.classList) return;
+  wrap.classList.remove('tick-pulse');
+  void wrap.offsetWidth;
+  wrap.classList.add('tick-pulse');
+  if (shipDial.pulseTimer) clearTimeout(shipDial.pulseTimer);
+  shipDial.pulseTimer = setTimeout(() => {
+    wrap.classList.remove('tick-pulse');
+    shipDial.pulseTimer = null;
+  }, 150);
+}
+
+function renderShipDial() {
+  if (typeof SHIPS === 'undefined' || !SHIPS.length) return;
+  const n = SHIPS.length;
+  const trackEl = document.getElementById('ship-picker-grid');
+  const viewportEl = document.getElementById('ship-dial-viewport');
+  const ticksEl = document.getElementById('ship-dial-ticks');
+  const wrapEl = document.getElementById('ship-dial-wrap');
+  const activeShip = SHIPS[shipDial.activeIdx] || SHIPS[0];
+
+  if (wrapEl && wrapEl.style && typeof wrapEl.style.setProperty === 'function') {
+    wrapEl.style.setProperty('--dial-accent', activeShip.accent);
+  }
+
+  const vpW = viewportEl && typeof viewportEl.getBoundingClientRect === 'function'
+    ? viewportEl.getBoundingClientRect().width
+    : 280;
+  const isCompact = vpW > 0 && vpW < 255;
+  const radiusX = isCompact ? 84 : 104;
+
+  if (trackEl && trackEl.children) {
+    for (let i = 0; i < trackEl.children.length; i++) {
+      const btn = trackEl.children[i];
+      let d = ((i - shipDial.pos) % n + n) % n;
+      if (d > n / 2) d -= n;
+      const absD = Math.abs(d);
+      const angle = d * (Math.PI / 4.2);
+      const x = Math.sin(angle) * radiusX;
+      const scale = Math.max(0.46, 1.18 - absD * 0.34);
+      const opacity = absD >= 2.35 ? 0 : Math.max(0, 1 - absD * 0.42);
+      const rotY = Math.max(-62, Math.min(62, d * 28));
+      const isCenter = i === shipDial.activeIdx;
+
+      btn.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0) perspective(320px) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      btn.style.opacity = opacity.toFixed(3);
+      btn.style.zIndex = String(Math.max(1, Math.round(12 - absD * 4)));
+      btn.style.pointerEvents = absD < 2.05 ? 'auto' : 'none';
+      btn.classList.toggle('active', isCenter);
+      btn.setAttribute('aria-checked', isCenter ? 'true' : 'false');
+    }
+  }
+
+  if (ticksEl && ticksEl.style) {
+    const pxOffset = -shipDial.pos * 64;
+    ticksEl.style.backgroundPosition = `calc(50% + ${pxOffset.toFixed(1)}px) bottom, calc(50% + ${pxOffset.toFixed(1)}px) bottom`;
+  }
+}
+
+function commitShipSelection(idx, dir = 1, withEffect = false) {
+  if (typeof SHIPS === 'undefined' || !SHIPS.length) return;
+  const wrapped = wrapShipIndex(idx);
+  const ship = SHIPS[wrapped] || SHIPS[0];
+  shipDial.activeIdx = wrapped;
   selectedShipId = ship.id;
   saveSelectedShip(ship.id);
 
@@ -11,25 +111,197 @@ function selectShip(shipId, withEffect = false) {
     nameEl.textContent = ship.name;
     nameEl.style.color = ship.accent;
   }
-
-  const gridEl = document.getElementById('ship-picker-grid');
-  if (gridEl && gridEl.children) {
-    for (let i = 0; i < gridEl.children.length; i++) {
-      const btn = gridEl.children[i];
-      const active = btn.dataset && btn.dataset.shipId === ship.id;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-checked', active ? 'true' : 'false');
-    }
+  const indexEl = document.getElementById('ship-picker-index');
+  if (indexEl) {
+    const curStr = String(wrapped + 1).padStart(2, '0');
+    const totStr = String(SHIPS.length).padStart(2, '0');
+    indexEl.textContent = `${curStr} / ${totStr}`;
+  }
+  const viewportEl = document.getElementById('ship-dial-viewport');
+  if (viewportEl) {
+    viewportEl.setAttribute('aria-valuenow', String(wrapped + 1));
+    viewportEl.setAttribute('aria-valuetext', ship.name);
   }
 
   if (withEffect) {
     initAudio();
-    sfxClick();
+    if (typeof sfxDialTick === 'function') sfxDialTick(dir);
+    else sfxClick();
+    triggerDialPulse();
     if (state === 'start') {
       addShockwave(player.x, player.y, 76, ship.accent, 3);
       spawnParticles(player.x, player.y, ship.accent, 14, 50, 180, 1.8, 3.6);
     }
   }
+}
+
+function stopShipDialAnim() {
+  if (shipDial.rafId !== null) {
+    cancelAnimationFrame(shipDial.rafId);
+    shipDial.rafId = null;
+  }
+}
+
+function animateShipDialTo(targetPos) {
+  shipDial.target = targetPos;
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reducedMotion || typeof requestAnimationFrame !== 'function') {
+    stopShipDialAnim();
+    shipDial.pos = targetPos;
+    renderShipDial();
+    return;
+  }
+  if (shipDial.rafId !== null) return;
+  const step = () => {
+    if (shipDial.dragging) {
+      shipDial.rafId = null;
+      return;
+    }
+    const diff = shipDial.target - shipDial.pos;
+    if (Math.abs(diff) < 0.004) {
+      shipDial.pos = shipDial.target;
+      shipDial.rafId = null;
+      renderShipDial();
+      return;
+    }
+    shipDial.pos += diff * 0.24;
+    renderShipDial();
+    shipDial.rafId = requestAnimationFrame(step);
+  };
+  shipDial.rafId = requestAnimationFrame(step);
+}
+
+function stepShipDial(delta, withEffect = true) {
+  if (typeof SHIPS === 'undefined' || !SHIPS.length || !delta) return;
+  const nextTarget = Math.round(shipDial.target) + delta;
+  const nextIdx = wrapShipIndex(nextTarget);
+  commitShipSelection(nextIdx, delta >= 0 ? 1 : -1, withEffect);
+  animateShipDialTo(nextTarget);
+}
+
+function selectShip(shipId, withEffect = false) {
+  if (typeof getShipById !== 'function' || typeof SHIPS === 'undefined') return;
+  const ship = getShipById(shipId);
+  const idx = getShipIndexById(ship.id);
+  const targetPos = withEffect ? shortestShipStep(shipDial.pos, idx) : idx;
+  const dir = targetPos >= shipDial.pos ? 1 : -1;
+  commitShipSelection(idx, dir, withEffect);
+  if (withEffect) {
+    animateShipDialTo(targetPos);
+  } else {
+    stopShipDialAnim();
+    shipDial.pos = idx;
+    shipDial.target = idx;
+    renderShipDial();
+  }
+}
+
+function bindShipDialControls() {
+  if (shipDial.bound) return;
+  const viewportEl = document.getElementById('ship-dial-viewport');
+  const wrapEl = document.getElementById('ship-dial-wrap');
+  const prevBtn = document.getElementById('btn-ship-prev');
+  const nextBtn = document.getElementById('btn-ship-next');
+  if (!viewportEl) return;
+  shipDial.bound = true;
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => stepShipDial(-1, true));
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => stepShipDial(1, true));
+  }
+
+  viewportEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    stopShipDialAnim();
+    shipDial.dragging = true;
+    shipDial.dragStartX = e.clientX;
+    shipDial.dragStartPos = shipDial.pos;
+    shipDial.lastX = e.clientX;
+    shipDial.lastTime = performance.now();
+    shipDial.velocity = 0;
+    shipDial.moved = false;
+  });
+
+  viewportEl.addEventListener('pointermove', (e) => {
+    if (!shipDial.dragging) return;
+    const dx = e.clientX - shipDial.dragStartX;
+    if (!shipDial.moved && Math.abs(dx) > 5) {
+      shipDial.moved = true;
+      if (wrapEl) wrapEl.classList.add('dragging');
+      if (typeof viewportEl.setPointerCapture === 'function') {
+        try { viewportEl.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      }
+    }
+    if (!shipDial.moved) return;
+
+    const now = performance.now();
+    const dtMs = Math.max(8, now - shipDial.lastTime);
+    const stepPx = viewportEl.getBoundingClientRect().width < 255 ? 50 : 58;
+    const stepDx = e.clientX - shipDial.lastX;
+    shipDial.velocity = (-stepDx / stepPx) / (dtMs / 1000);
+    shipDial.lastX = e.clientX;
+    shipDial.lastTime = now;
+
+    const prevRounded = Math.round(shipDial.pos);
+    shipDial.pos = shipDial.dragStartPos - dx / stepPx;
+    shipDial.target = shipDial.pos;
+    const nextRounded = Math.round(shipDial.pos);
+    if (nextRounded !== prevRounded) {
+      const dir = nextRounded > prevRounded ? 1 : -1;
+      commitShipSelection(wrapShipIndex(nextRounded), dir, true);
+    }
+    renderShipDial();
+  });
+
+  const finishDrag = (e) => {
+    if (!shipDial.dragging) return;
+    shipDial.dragging = false;
+    if (wrapEl) wrapEl.classList.remove('dragging');
+    if (e && typeof viewportEl.releasePointerCapture === 'function') {
+      try { viewportEl.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    }
+    if (!shipDial.moved) return;
+
+    const idleMs = performance.now() - shipDial.lastTime;
+    const rawMomentum = idleMs > 90 || Math.abs(shipDial.velocity) < 5 ? 0 : shipDial.velocity * 0.05;
+    const momentum = Math.max(-1, Math.min(1, rawMomentum));
+    const snapTarget = Math.round(shipDial.pos + momentum);
+    const snapIdx = wrapShipIndex(snapTarget);
+    if (snapIdx !== shipDial.activeIdx) {
+      commitShipSelection(snapIdx, snapTarget >= shipDial.pos ? 1 : -1, true);
+    }
+    animateShipDialTo(snapTarget);
+  };
+
+  viewportEl.addEventListener('pointerup', finishDrag);
+  viewportEl.addEventListener('pointercancel', finishDrag);
+
+  viewportEl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    shipDial.wheelAccum += raw;
+    const threshold = 34;
+    if (Math.abs(shipDial.wheelAccum) >= threshold) {
+      const step = shipDial.wheelAccum > 0 ? 1 : -1;
+      shipDial.wheelAccum = 0;
+      stepShipDial(step, true);
+    }
+  }, { passive: false });
+
+  viewportEl.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      stepShipDial(-1, true);
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      stepShipDial(1, true);
+    }
+  });
 }
 
 function initShipPickerUI() {
@@ -48,9 +320,21 @@ function initShipPickerUI() {
     btn.dataset.shipId = ship.id;
     btn.style.setProperty('--ship-accent', ship.accent);
     btn.innerHTML = ship.svg;
-    btn.addEventListener('click', () => selectShip(ship.id, true));
+    btn.addEventListener('click', () => {
+      if (shipDial.moved) {
+        shipDial.moved = false;
+        return;
+      }
+      if (ship.id === selectedShipId) {
+        // Clicking the already-centered ship advances the dial smoothly by 1
+        stepShipDial(1, true);
+      } else {
+        selectShip(ship.id, true);
+      }
+    });
     gridEl.appendChild(btn);
   }
+  bindShipDialControls();
   selectShip(selectedShipId, false);
 }
 
@@ -75,6 +359,8 @@ function returnToMenu() {
   stopBgm();
   closeRankingModal();
   if (overlayMobileTutorial) overlayMobileTutorial.classList.add('hidden');
+  levelupResumeTimer = 0;
+  pendingAugmentToast = null;
   state = 'start';
   orbs = [];
   hazards = [];

@@ -3,10 +3,15 @@
 window.addEventListener('resize', () => {
   resizeCanvas();
   syncMobileControlHints();
+  if (typeof renderShipDial === 'function') renderShipDial();
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && state === 'playing') {
+  if (!document.hidden) return;
+  if (state === 'levelup_closing' && typeof finishLevelUpClose === 'function') {
+    finishLevelUpClose();
+  }
+  if (state === 'playing') {
     pauseGame();
   }
 });

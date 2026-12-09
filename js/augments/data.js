@@ -83,9 +83,7 @@ const AUGMENTS = [
     maxLv: 3,
     name: '위상 감속장',
     descLines: ['근접한 운석·탄막', '속도 12~26% 감속'],
-    descNote: '(레이저 제외)',
     mobileDescLines: ['근접 운석·탄막 속도 감소'],
-    mobileDescNote: '(레이저 제외)',
     svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><circle cx="12" cy="12" r="5" stroke-dasharray="2 3" stroke-opacity="0.6"/></svg>'
   },
   {
@@ -124,7 +122,6 @@ const AUGMENTS = [
     descLines: ['운석·탄막 1회 요격 후', '3.2초 재충전'],
     descNote: '(드론·지뢰 제외)',
     mobileDescLines: ['주변 운석·탄막 자동 요격'],
-    mobileDescNote: '(드론·지뢰 제외)',
     svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-32 12 12)"/><circle cx="19" cy="8" r="2" fill="currentColor"/></svg>'
   }
 ];

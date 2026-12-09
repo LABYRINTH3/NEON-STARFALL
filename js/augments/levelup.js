@@ -15,7 +15,9 @@ function renderAugmentDescHtml(aug, mobile = false) {
 function triggerLevelUp() {
   wave += 1;
   xp = Math.max(0, xp - xpToNext);
-  xpToNext = Math.floor(180 + 135 * Math.pow(wave - 1, 0.82));
+  xpToNext = getXpToNext(wave);
+  levelupResumeTimer = 0;
+  pendingAugmentToast = null;
   state = 'levelup';
   if (typeof blurActiveElement === 'function') blurActiveElement();
   sfxWaveUp();
@@ -112,16 +114,43 @@ function selectAugment(idx) {
     }
   }
 
+  if (augmentGrid && augmentGrid.children) {
+    for (let i = 0; i < augmentGrid.children.length; i++) {
+      const cardEl = augmentGrid.children[i];
+      if (cardEl && cardEl.classList) {
+        cardEl.classList.toggle('is-picked', i === idx);
+        cardEl.classList.toggle('is-dimmed', i !== idx);
+      }
+    }
+  }
+
   overlayLevelup.classList.add('hidden');
   if (typeof blurActiveElement === 'function') blurActiveElement();
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  levelupResumeTimer = reducedMotion ? 0.12 : 0.52;
+  pendingAugmentToast = {
+    accent: aug.accent || '#34d399',
+    lvTag: aug.id === 'overcharge_bonus' ? 'OVERCHARGE!' : `${aug.name} LV.${getAug(aug.id)}`
+  };
+  state = 'levelup_closing';
+  rebuildOwnedAugmentsHUD();
+  updateHUD();
+}
+
+function finishLevelUpClose() {
+  if (state !== 'levelup_closing') return;
+  levelupResumeTimer = 0;
   state = 'playing';
   lastTime = performance.now();
   player.invuln = Math.max(player.invuln, 0.9);
-  addShockwave(player.x, player.y, 150, aug.accent || '#34d399', 4);
-  const lvTag = aug.id === 'overcharge_bonus' ? 'OVERCHARGE!' : `${aug.name} LV.${getAug(aug.id)}`;
-  addFloatText(player.x, player.y - 34, lvTag, aug.accent || '#34d399', 17);
-  rebuildOwnedAugmentsHUD();
-  updateHUD();
+  if (pendingAugmentToast) {
+    addShockwave(player.x, player.y, 150, pendingAugmentToast.accent, 4);
+    addFloatText(player.x, player.y - 34, pendingAugmentToast.lvTag, pendingAugmentToast.accent, 17);
+    pendingAugmentToast = null;
+  }
 }
 
 function addXp(amount) {

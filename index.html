@@ -121,7 +121,7 @@
       </div>
 
       <div class="landing-stage">
-        <!-- Left Hero: Bold Game Title & Core Gameplay Elements -->
+        <!-- Left Hero: Bold Game Title & Overview -->
         <section class="landing-hero" aria-label="게임 소개">
           <h1 class="landing-title" aria-label="NEON STARFALL 네온 스타폴">
             <span class="landing-title-top">NEON</span>
@@ -137,50 +137,8 @@
 
           <p class="landing-lead">
             쏟아지는 플라즈마 운석과 레이저를 피해 <strong>스타 코어</strong>를 수집하세요.<span class="lead-extra"><br />
-            게이지를 채워 <strong>노바 펄스</strong>로 전장을 정화하고, 전술 증강으로 한계를 돌파합니다.</span>
+            게이지를 채워 <strong>노바 펄스</strong>로 전장을 정화하고, 전술 증강으로 기체를 강화합니다.</span>
           </p>
-
-          <div class="landing-elements" aria-label="핵심 게임 요소">
-            <div class="landing-el-card el-cores">
-              <div class="landing-el-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <ellipse cx="12" cy="12" rx="9.5" ry="4.5" transform="rotate(-24 12 12)" opacity="0.65" />
-                  <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
-                </svg>
-              </div>
-              <div class="landing-el-text">
-                <span class="landing-el-title">스타 코어</span>
-                <span class="landing-el-desc">콤보 배수 상승<br />경험치 · 노바 충전</span>
-              </div>
-            </div>
-
-            <div class="landing-el-card el-threats">
-              <div class="landing-el-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="12 2.5 19.5 7 21 15 14 21 6 19 3 11 7.5 4.5" />
-                  <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
-                </svg>
-              </div>
-              <div class="landing-el-text">
-                <span class="landing-el-title">5종 우주 위협</span>
-                <span class="landing-el-desc">운석 · 드론 · 레이저<br />분열 지뢰 · 중력 와류</span>
-              </div>
-            </div>
-
-            <div class="landing-el-card el-nova">
-              <div class="landing-el-icon" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
-                  <circle cx="12" cy="12" r="7.5" stroke-dasharray="3.5 3" />
-                  <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22" />
-                </svg>
-              </div>
-              <div class="landing-el-text">
-                <span class="landing-el-title">노바 &amp; 증강</span>
-                <span class="landing-el-desc">광역 정화 충격파<br />10종 전술 증강</span>
-              </div>
-            </div>
-          </div>
         </section>
 
         <!-- Right Glass Launch Console -->
@@ -207,12 +165,42 @@
             <div class="nickname-hint" id="nickname-hint" aria-live="polite"></div>
           </div>
 
-          <div class="ship-picker-field" aria-label="우주선 디자인 선택">
+          <div class="ship-picker-field" id="ship-picker-field" aria-label="우주선 디자인 선택">
             <div class="ship-picker-head">
               <span class="nickname-label">STARSHIP</span>
-              <span class="ship-picker-name" id="ship-picker-name">스타파이터</span>
+              <span class="ship-picker-meta">
+                <span class="ship-picker-name" id="ship-picker-name">스타파이터</span>
+                <span class="ship-picker-index" id="ship-picker-index">01 / 06</span>
+              </span>
             </div>
-            <div class="ship-picker-grid" id="ship-picker-grid" role="radiogroup" aria-label="우주선 선택"></div>
+            <div class="ship-dial-wrap" id="ship-dial-wrap">
+              <button class="ship-dial-arrow" id="btn-ship-prev" type="button" aria-label="이전 우주선">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <div
+                class="ship-dial-viewport"
+                id="ship-dial-viewport"
+                tabindex="0"
+                role="slider"
+                aria-label="우주선 다이얼 선택"
+                aria-valuemin="1"
+                aria-valuemax="6"
+                aria-valuenow="1"
+                aria-valuetext="스타파이터"
+              >
+                <div class="ship-dial-focus" aria-hidden="true"></div>
+                <div class="ship-dial-track" id="ship-picker-grid" role="radiogroup" aria-label="우주선 선택"></div>
+                <div class="ship-dial-ticks" id="ship-dial-ticks" aria-hidden="true"></div>
+                <div class="ship-dial-pointer" aria-hidden="true"></div>
+              </div>
+              <button class="ship-dial-arrow" id="btn-ship-next" type="button" aria-label="다음 우주선">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="mode-switch" role="group" aria-label="난이도 선택">
@@ -297,7 +285,7 @@
 
         <button class="primary-btn" id="btn-restart" type="button">다시 출격하기</button>
         <div class="action-row">
-          <button class="secondary-btn" id="btn-gameover-ranking" type="button">🏆 TOP 20 랭킹</button>
+          <button class="secondary-btn" id="btn-gameover-ranking" type="button">TOP 20 랭킹</button>
           <button class="secondary-btn" id="btn-to-title" type="button">타이틀로</button>
         </div>
       </div>

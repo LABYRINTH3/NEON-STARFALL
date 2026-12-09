@@ -1,4 +1,4 @@
-/* NEON STARFALL | css/landing.css | Cinematic landing page layout, hero typography, element showcase & launch console */
+/* NEON STARFALL | css/landing.css | Cinematic landing page layout, hero typography & launch console */
 
 /* Hide in-game HUD cleanly while the landing overlay is visible; fade in on launch */
 .hud-top,
@@ -130,7 +130,7 @@
   line-height: 1.72;
   color: #dbeafe;
   max-width: 510px;
-  margin-bottom: 24px;
+  margin-bottom: 0;
   word-break: keep-all;
   text-shadow: 0 2px 14px rgba(3, 6, 20, 0.92);
 }
@@ -140,100 +140,13 @@
   font-weight: 800;
 }
 
-/* In-Game Element Preview Showcase Cards */
-.landing-elements {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 576px;
-}
-
-.landing-el-card {
-  --el-accent: #22d3ee;
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 11px 12px;
-  border-radius: 14px;
-  background: rgba(8, 13, 34, 0.62);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-
-.landing-el-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--el-accent);
-  background: rgba(12, 19, 48, 0.76);
-}
-
-.landing-el-card.el-cores { --el-accent: rgba(34, 211, 238, 0.58); }
-.landing-el-card.el-threats { --el-accent: rgba(244, 63, 94, 0.58); }
-.landing-el-card.el-nova { --el-accent: rgba(192, 132, 252, 0.62); }
-
-.landing-el-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--el-accent);
-}
-
-.landing-el-card.el-cores .landing-el-icon {
-  color: #67e8f9;
-  background: radial-gradient(circle at 35% 30%, rgba(34, 211, 238, 0.24), rgba(10, 15, 38, 0.7));
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
-}
-
-.landing-el-card.el-threats .landing-el-icon {
-  color: #fb7185;
-  background: radial-gradient(circle at 35% 30%, rgba(244, 63, 94, 0.24), rgba(10, 15, 38, 0.7));
-  box-shadow: 0 0 14px rgba(244, 63, 94, 0.22);
-}
-
-.landing-el-card.el-nova .landing-el-icon {
-  color: #e879f9;
-  background: radial-gradient(circle at 35% 30%, rgba(168, 85, 247, 0.26), rgba(10, 15, 38, 0.7));
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
-}
-
-.landing-el-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.landing-el-title {
-  font-size: 12px;
-  font-weight: 800;
-  color: #f8fafc;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.landing-el-desc {
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: #94a3b8;
-  word-break: keep-all;
-}
-
 /* Right Glass Launch Console */
 #overlay-start .landing-console {
   position: relative;
   width: 100%;
   max-width: 404px;
   padding: 24px 24px 20px;
-  border-radius: 24px;
+  border-radius: 18px;
   background: linear-gradient(168deg, rgba(10, 16, 42, 0.84) 0%, rgba(6, 10, 28, 0.90) 100%);
   border: 1px solid rgba(148, 163, 184, 0.24);
   backdrop-filter: blur(22px) saturate(140%);
@@ -310,7 +223,7 @@
   border-color: rgba(244, 63, 94, 0.48);
 }
 
-/* Starship Cosmetic Picker inside Launch Console */
+/* Starship Rotary Dial Picker inside Launch Console */
 .ship-picker-field {
   margin-bottom: 14px;
   text-align: left;
@@ -328,75 +241,198 @@
   margin-bottom: 0;
 }
 
+.ship-picker-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .ship-picker-name {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--cyan);
   transition: color 0.2s ease;
 }
 
-.ship-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+.ship-picker-index {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.ship-dial-wrap {
+  --dial-accent: #22d3ee;
+  display: flex;
+  align-items: center;
   gap: 6px;
+  height: 68px;
+  padding: 5px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(2, 6, 20, 0.78) 0%, rgba(7, 12, 32, 0.66) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ship-dial-wrap.dragging {
+  border-color: color-mix(in srgb, var(--dial-accent) 55%, transparent);
+}
+
+.ship-dial-arrow {
+  width: 26px;
+  height: 100%;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(255, 255, 255, 0.035);
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.ship-dial-arrow:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: color-mix(in srgb, var(--dial-accent) 52%, transparent);
+  color: #ffffff;
+}
+
+.ship-dial-arrow:active {
+  transform: scale(0.92);
+}
+
+.ship-dial-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 7px;
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
+.ship-dial-viewport:focus-visible {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dial-accent) 70%, transparent);
+}
+
+.ship-dial-wrap.dragging .ship-dial-viewport {
+  cursor: grabbing;
+}
+
+.ship-dial-focus {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 48px;
+  height: 40px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--dial-accent) 62%, transparent);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--dial-accent) 24%, transparent), rgba(10, 16, 40, 0.5));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--dial-accent) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  pointer-events: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease;
+}
+
+.ship-dial-wrap.tick-pulse .ship-dial-focus {
+  transform: translateX(-50%) scale(1.06);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--dial-accent) 48%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.ship-dial-track {
+  position: absolute;
+  inset: 0 0 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .ship-slot {
   --ship-accent: #22d3ee;
-  position: relative;
-  height: 48px;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(255, 255, 255, 0.04);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 40px;
+  margin-top: -20px;
+  margin-left: -22px;
+  border: none;
+  background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px;
+  padding: 0;
   cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  will-change: transform, opacity;
 }
 
 .ship-slot svg {
   width: 30px;
   height: 30px;
   display: block;
-  opacity: 0.72;
-  transition: transform 0.18s ease, opacity 0.18s ease, filter 0.2s ease;
-}
-
-.ship-slot:hover {
-  border-color: rgba(226, 232, 240, 0.45);
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-1px);
-}
-
-.ship-slot:hover svg {
-  opacity: 0.95;
-  transform: scale(1.06);
-}
-
-.ship-slot.active {
-  border-color: var(--ship-accent);
-  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--ship-accent) 26%, transparent), rgba(10, 16, 40, 0.72));
-  box-shadow: 0 0 16px color-mix(in srgb, var(--ship-accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+  transition: filter 0.2s ease;
 }
 
 .ship-slot.active svg {
-  opacity: 1;
-  transform: scale(1.1);
-  filter: drop-shadow(0 0 6px var(--ship-accent));
+  filter: drop-shadow(0 0 7px var(--ship-accent));
 }
 
-.ship-slot:active {
-  transform: scale(0.95);
+.ship-dial-ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11px;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(226, 232, 240, 0.42) 0px,
+      rgba(226, 232, 240, 0.42) 1px,
+      transparent 1px,
+      transparent 64px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.22) 0px,
+      rgba(148, 163, 184, 0.22) 1px,
+      transparent 1px,
+      transparent 16px
+    );
+  background-size: 64px 8px, 16px 5px;
+  background-repeat: repeat-x;
+  background-position: 50% bottom, 50% bottom;
+}
+
+.ship-dial-pointer {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--dial-accent);
+  box-shadow: 0 0 8px var(--dial-accent);
+  pointer-events: none;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* Mode switch refinement inside console */
 #overlay-start .mode-switch {
   margin-bottom: 16px;
   padding: 4px;
-  border-radius: 13px;
+  border-radius: 10px;
   background: rgba(2, 6, 20, 0.56);
   border: 1px solid rgba(148, 163, 184, 0.16);
 }
@@ -523,47 +559,14 @@
   .landing-lead {
     font-size: 13px;
     line-height: 1.55;
-    margin-bottom: 14px;
+    margin-bottom: 0;
     max-width: 360px;
-  }
-
-  .landing-elements {
-    max-width: 420px;
-    gap: 7px;
-  }
-
-  .landing-el-card {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 9px 6px;
-    gap: 5px;
-    border-radius: 12px;
-  }
-
-  .landing-el-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-  }
-
-  .landing-el-icon svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .landing-el-title {
-    font-size: 11px;
-  }
-
-  .landing-el-desc {
-    display: none;
   }
 
   #overlay-start .landing-console {
     max-width: 420px;
     padding: 18px 18px 16px;
-    border-radius: 20px;
+    border-radius: 15px;
   }
 }
 
@@ -606,16 +609,11 @@
   .landing-lead {
     font-size: 12px;
     line-height: 1.45;
-    margin-bottom: 9px;
+    margin-bottom: 0;
   }
 
   .landing-lead .lead-extra {
     display: none;
-  }
-
-  .landing-el-card {
-    padding: 7px 5px;
-    gap: 4px;
   }
 
   #overlay-start .landing-console {
@@ -644,14 +642,27 @@
     margin-bottom: 5px;
   }
 
-  .ship-picker-grid {
-    gap: 5px;
+  .ship-dial-wrap {
+    height: 58px;
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .ship-dial-arrow {
+    width: 24px;
+  }
+
+  .ship-dial-focus {
+    top: 2px;
+    width: 42px;
+    height: 34px;
   }
 
   .ship-slot {
-    height: 42px;
-    border-radius: 10px;
-    padding: 4px;
+    width: 38px;
+    height: 34px;
+    margin-top: -17px;
+    margin-left: -19px;
   }
 
   .ship-slot svg {
@@ -682,9 +693,6 @@
   }
   .landing-title-main {
     font-size: clamp(40px, 5.4vw, 58px);
-  }
-  .landing-lead {
-    margin-bottom: 16px;
   }
   #overlay-start .landing-console {
     padding: 18px 20px 16px;

@@ -48,7 +48,7 @@
   right: 0;
   min-width: 180px;
   padding: 11px 13px;
-  border-radius: 13px;
+  border-radius: 10px;
   background: rgba(8, 12, 32, 0.96);
   border: 1px solid rgba(34, 211, 238, 0.32);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 22px rgba(34, 211, 238, 0.16);
@@ -183,7 +183,7 @@
 .nickname-input {
   width: 100%;
   padding: 11px 52px 11px 14px;
-  border-radius: 12px;
+  border-radius: 9px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(255, 255, 255, 0.05);
   color: #ffffff;
@@ -242,7 +242,7 @@
 .rank-result-box {
   background: linear-gradient(135deg, rgba(34, 211, 238, 0.09) 0%, rgba(168, 85, 247, 0.1) 100%);
   border: 1px solid rgba(34, 211, 238, 0.28);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 13px 15px;
   margin-bottom: 18px;
   text-align: center;
@@ -344,7 +344,7 @@
   right: 16px;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   background: rgba(255, 255, 255, 0.05);
   color: #cbd5e1;
@@ -393,7 +393,7 @@
   border: 1px solid rgba(148, 163, 184, 0.22);
   background: rgba(255, 255, 255, 0.04);
   color: #cbd5e1;
-  border-radius: 8px;
+  border-radius: 6px;
   padding: 4px 9px;
   font-size: 11px;
   font-weight: 700;
@@ -485,7 +485,7 @@
 .ranking-row {
   padding-top: 8px;
   padding-bottom: 8px;
-  border-radius: 11px;
+  border-radius: 8px;
   font-size: 13px;
   transition: background 0.15s ease;
 }
@@ -549,7 +549,7 @@
 .rk-me-tag {
   flex-shrink: 0;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 9.5px;
   font-weight: 800;
   color: var(--cyan);
@@ -585,7 +585,7 @@
 .ranking-my-summary {
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 9px;
   background: rgba(34, 211, 238, 0.08);
   border: 1px solid rgba(34, 211, 238, 0.25);
   font-size: 12px;
