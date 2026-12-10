@@ -184,3 +184,10 @@ function sfxVortex() {
   playSynthVoice({ freq: 72, endFreq: 145, duration: 0.72, type: 'sine', volume: 0.16, attack: 0.12, filterFreq: 420 });
   playSynthVoice({ freq: 144, endFreq: 216, duration: 0.65, type: 'triangle', volume: 0.075, attack: 0.14, detune: -9, filterFreq: 900 });
 }
+
+function sfxSlingshot() {
+  // Sleek hypersonic Doppler swoop for orbital slingshot missile launch
+  playSynthVoice({ freq: 290, endFreq: 860, duration: 0.24, type: 'triangle', volume: 0.08, attack: 0.015, filterFreq: 2800, filterEnd: 4600 });
+  playSynthVoice({ freq: 860, endFreq: 340, duration: 0.32, type: 'sine', volume: 0.085, attack: 0.01, delay: 0.2, filterFreq: 3800, filterEnd: 900 });
+  playNoiseBurst({ duration: 0.34, volume: 0.07, filterType: 'bandpass', startFreq: 1100, endFreq: 3400, q: 2.2, attack: 0.02 });
+}

@@ -199,13 +199,74 @@ function render() {
     ctx.restore();
   }
 
-  // Hazards: Pass 1 — fast batched hardware-blitted neon glows (replaces expensive per-hazard shadowBlur!)
+  // Hazards: Pass 1 — fast batched hardware-blitted neon glows & slingshot orbital trails
   if (hazards.length > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < hazards.length; i++) {
       const h = hazards[i];
-      drawGlow(h.x, h.y, h.r * 1.95, h.color, h.exiting ? 0.36 : 0.72);
+      if (h.type === 'slingshot') {
+        const isReleasing = h.orbitPhase === 'release';
+        // Continuous multi-pass silky comet ribbon trail (zero segment beading, 5 stroke calls total)
+        const tr = h.trail;
+        if (tr && tr.length > 1) {
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const len = tr.length;
+          const relMult = isReleasing ? 0.65 : 1.0;
+
+          // Layer 1: full-length ultra-soft outer tail
+          ctx.strokeStyle = '#ff2e88';
+          ctx.globalAlpha = 0.11 * relMult;
+          ctx.lineWidth = 6.8;
+          ctx.beginPath();
+          ctx.moveTo(tr[0].x, tr[0].y);
+          for (let t = 1; t < len; t++) ctx.lineTo(tr[t].x, tr[t].y);
+          ctx.stroke();
+
+          // Layer 2: 80% smooth blend shoulder
+          const b1End = Math.max(2, Math.floor(len * 0.80));
+          ctx.globalAlpha = 0.16 * relMult;
+          ctx.lineWidth = 5.4;
+          ctx.beginPath();
+          ctx.moveTo(tr[0].x, tr[0].y);
+          for (let t = 1; t < b1End; t++) ctx.lineTo(tr[t].x, tr[t].y);
+          ctx.stroke();
+
+          // Layer 3: 58% vivid magenta ribbon
+          const midEnd = Math.max(2, Math.floor(len * 0.58));
+          ctx.globalAlpha = 0.28 * relMult;
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.moveTo(tr[0].x, tr[0].y);
+          for (let t = 1; t < midEnd; t++) ctx.lineTo(tr[t].x, tr[t].y);
+          ctx.stroke();
+
+          // Layer 4: 38% hot pink core
+          const hotEnd = Math.max(2, Math.floor(len * 0.38));
+          ctx.strokeStyle = '#f472b6';
+          ctx.globalAlpha = 0.46 * relMult;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(tr[0].x, tr[0].y);
+          for (let t = 1; t < hotEnd; t++) ctx.lineTo(tr[t].x, tr[t].y);
+          ctx.stroke();
+
+          // Layer 5: front 22% blazing white-pink filament
+          const coreEnd = Math.max(2, Math.floor(len * 0.22));
+          ctx.strokeStyle = '#fff1f2';
+          ctx.globalAlpha = 0.82 * relMult;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tr[0].x, tr[0].y);
+          for (let t = 1; t < coreEnd; t++) ctx.lineTo(tr[t].x, tr[t].y);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        drawGlow(h.x, h.y, h.r * 2.25, h.color, isReleasing ? 0.48 : 0.85);
+      } else {
+        drawGlow(h.x, h.y, h.r * 1.95, h.color, h.exiting ? 0.36 : 0.72);
+      }
     }
     ctx.restore();
 
@@ -259,6 +320,29 @@ function render() {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
+      } else if (h.type === 'slingshot') {
+        const isReleasing = h.orbitPhase === 'release';
+        if (isReleasing) {
+          ctx.globalAlpha = 0.78;
+        }
+        // Hypersonic crescent-spear orbital warhead oriented along velocity (+X)
+        ctx.fillStyle = '#3b0724';
+        ctx.strokeStyle = isReleasing ? '#f472b6' : '#ff2e88';
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.moveTo(h.r * 1.85, 0);
+        ctx.lineTo(-h.r * 0.85, h.r * 1.02);
+        ctx.lineTo(-h.r * 0.35, 0);
+        ctx.lineTo(-h.r * 0.85, -h.r * 1.02);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Blazing plasma spear core
+        ctx.fillStyle = isReleasing ? '#fbcfe8' : '#fff1f2';
+        ctx.beginPath();
+        ctx.ellipse(h.r * 0.32, 0, h.r * 0.52, h.r * 0.24, 0, 0, Math.PI * 2);
+        ctx.fill();
       } else if (h.type === 'seeker') {
         if (h.exiting) {
           ctx.globalAlpha = 0.62;

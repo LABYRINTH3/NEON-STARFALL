@@ -1,4 +1,4 @@
-/* NEON STARFALL | js/game/spawners.js | Spawners: orbs, hazards (seeker / splitter / meteor), lasers, vortices */
+/* NEON STARFALL | js/game/spawners.js | Spawners: orbs, hazards (seeker / splitter / slingshot / meteor), lasers, vortices */
 
 function spawnOrb() {
   const margin = Math.min(44, width * 0.12);
@@ -21,22 +21,31 @@ function spawnHazard() {
   const isHard = difficulty === 'hard';
   const speedScale = getDesktopSpeedScale();
   const roll = Math.random();
-  // Lv1: Meteors only | Lv2+: +Seekers | Lv3+: +Lasers | Lv4+: +Splitters | Lv5+: +Vortex
+  // Lv1: Meteors only | Lv2+: +Seekers | Lv4+: +Lasers | Lv6+: +Splitters | Lv8+: +Vortex | Lv10+: +Slingshot
   const seekerChance = wave >= 2
     ? Math.min(isHard ? 0.30 : 0.25, (isHard ? 0.14 : 0.09) + (wave - 2) * (isHard ? 0.04 : 0.032))
     : 0;
-  const splitterChance = wave >= 4
-    ? Math.min(isHard ? 0.22 : 0.18, (isHard ? 0.12 : 0.09) + (wave - 4) * (isHard ? 0.032 : 0.028))
+  const splitterChance = wave >= 6
+    ? Math.min(isHard ? 0.22 : 0.18, (isHard ? 0.12 : 0.09) + (wave - 6) * (isHard ? 0.032 : 0.028))
+    : 0;
+  const slingshotChance = wave >= 10
+    ? Math.min(isHard ? 0.23 : 0.19, (isHard ? 0.16 : 0.13) + (wave - 10) * (isHard ? 0.018 : 0.015))
     : 0;
 
   const maxSeekers = isHard ? 10 : 8;
+  const maxSlingshots = width < 560 ? 2 : (isHard ? 3 : 2);
   let activeSeekers = 0;
-  if (seekerChance > 0) {
+  let activeSlingshots = 0;
+  if (seekerChance > 0 || slingshotChance > 0) {
     for (let i = 0; i < hazards.length; i++) {
-      if (hazards[i] && hazards[i].type === 'seeker') activeSeekers++;
+      const hz = hazards[i];
+      if (!hz) continue;
+      if (hz.type === 'seeker') activeSeekers++;
+      else if (hz.type === 'slingshot') activeSlingshots++;
     }
   }
   const effectiveSeekerChance = activeSeekers < maxSeekers ? seekerChance : 0;
+  const effectiveSlingshotChance = activeSlingshots < maxSlingshots ? slingshotChance : 0;
 
   if (roll < effectiveSeekerChance) {
     // Seeker Drone from top or sides with individualized flight parameters & finite pursuit duration
@@ -93,6 +102,8 @@ function spawnHazard() {
       maxFuse: fuse,
       color: '#c084fc'
     });
+  } else if (roll < effectiveSeekerChance + splitterChance + effectiveSlingshotChance) {
+    spawnSlingshotMissile();
   } else {
     // Plasma Meteor
     const r = 13 + Math.random() * 14;
@@ -204,4 +215,86 @@ function spawnVortex() {
   });
   sfxVortex();
   addFloatText(x, y - 36, '⚠ GRAVITY RIFT', '#a855f7', 13);
+}
+
+function spawnSlingshotMissile() {
+  const isHard = difficulty === 'hard';
+  const speedScale = getDesktopSpeedScale();
+  const minDim = Math.min(width, height);
+  const baseOrbitR = Math.max(104, Math.min(176, minDim * 0.25));
+  const orbitR = baseOrbitR * (0.88 + Math.random() * 0.24);
+  const rawSpeed = ((isHard ? 430 : 355) + Math.max(0, wave - 10) * (isHard ? 14 : 11)) * speedScale;
+  const speed = Math.min((isHard ? 610 : 535) * speedScale, rawSpeed) * (0.94 + Math.random() * 0.12);
+
+  // Choose an off-screen edge point with ample runway for a visible gravity curve-in
+  let x = width * 0.5;
+  let y = -28;
+  const minSpawnDist = Math.max(orbitR * 1.85, minDim * 0.36);
+  for (let tries = 0; tries < 8; tries++) {
+    const edgeRoll = Math.random();
+    let cx, cy;
+    if (edgeRoll < 0.44) {
+      cx = 30 + Math.random() * Math.max(20, width - 60);
+      cy = -28;
+    } else if (edgeRoll < 0.68) {
+      cx = -28;
+      cy = 30 + Math.random() * Math.max(20, height * 0.72);
+    } else if (edgeRoll < 0.92) {
+      cx = width + 28;
+      cy = 30 + Math.random() * Math.max(20, height * 0.72);
+    } else {
+      cx = 30 + Math.random() * Math.max(20, width - 60);
+      cy = height + 28;
+    }
+    x = cx;
+    y = cy;
+    if (Math.hypot(player.x - cx, player.y - cy) >= minSpawnDist) break;
+  }
+
+  // Aim tangentially past the player (grazing impact parameter) so gravity bends it into a wide 1-lap orbit
+  const dx = player.x - x;
+  const dy = player.y - y;
+  const dist = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const orbitDir = Math.random() < 0.5 ? 1 : -1;
+  const tx = -uy * orbitDir;
+  const ty = ux * orbitDir;
+  const impactParam = orbitR * (1.38 + Math.random() * 0.14);
+  const aimX = player.x + tx * impactParam;
+  const aimY = player.y + ty * impactParam;
+  const adx = aimX - x;
+  const ady = aimY - y;
+  const aLen = Math.max(1, Math.hypot(adx, ady));
+  const vx = (adx / aLen) * speed;
+  const vy = (ady / aLen) * speed;
+
+  const initRelAngle = Math.atan2(y - player.y, x - player.x);
+  hazards.push({
+    type: 'slingshot',
+    x,
+    y,
+    vx,
+    vy,
+    speed,
+    orbitR,
+    orbitDir,
+    orbitPhase: 'gravity', // 'gravity' -> 'release'
+    captured: false,
+    sweptAngle: 0,
+    targetSweep: Math.PI * (1.92 + Math.random() * 0.24), // ~1 full revolution around player
+    lastOrbitAngle: initRelAngle,
+    captureTime: 0,
+    totalTime: 0,
+    releaseFade: 0,
+    trail: [],
+    r: 11,
+    rot: Math.atan2(vy, vx),
+    color: '#ff2e88'
+  });
+
+  const edgeX = Math.max(8, Math.min(width - 8, x));
+  const edgeY = Math.max(8, Math.min(height - 8, y));
+  addShockwave(edgeX, edgeY, 46, '#ff2e88', 2.4);
+  if (typeof sfxSlingshot === 'function') sfxSlingshot();
 }

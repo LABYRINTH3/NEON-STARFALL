@@ -2,6 +2,18 @@
 
 const activeSeekersScratch = [];
 
+function pushHazardTrail(h, maxLen = 20) {
+  if (!h.trail) h.trail = [];
+  if (h.trail.length >= maxLen) {
+    const pt = h.trail.pop();
+    pt.x = h.x;
+    pt.y = h.y;
+    h.trail.unshift(pt);
+  } else {
+    h.trail.unshift({ x: h.x, y: h.y });
+  }
+}
+
 function update(dt) {
   // Always animate backdrop
   const speedMult = state === 'playing'
@@ -237,8 +249,8 @@ function update(dt) {
     if (hazards.length < maxActiveHazards) {
       spawnHazard();
       // Gradually spawn extra simultaneous hazards at higher levels (scaled to screen size)
-      const extraChance = wave >= 4
-        ? Math.min(isHard ? 0.55 : 0.42, (wave - 3) * (isHard ? 0.12 : 0.095)) * areaScale
+      const extraChance = wave >= 6
+        ? Math.min(isHard ? 0.55 : 0.42, (wave - 5) * (isHard ? 0.12 : 0.095)) * areaScale
         : 0;
       if (extraChance > 0 && hazards.length < maxActiveHazards && Math.random() < extraChance) {
         spawnHazard();
@@ -257,7 +269,7 @@ function update(dt) {
     powerupSpawnTimer = (12 + Math.random() * 6) * puScale;
   }
 
-  // Lv 3+: Plasma Laser Sweepers (Lv 6+: Cross-Beam Combo synced to frame dt, no stale setTimeout)
+  // Lv 4+: Plasma Laser Sweepers (Lv 10+ Normal / Lv 8+ Hardcore: Cross-Beam Combo synced to frame dt)
   if (pendingCrossLaserTimer > 0) {
     pendingCrossLaserTimer -= dt;
     if (pendingCrossLaserTimer <= 0) {
@@ -265,29 +277,29 @@ function update(dt) {
       spawnLaser();
     }
   }
-  if (wave >= 3) {
+  if (wave >= 4) {
     laserSpawnTimer -= dt;
     if (laserSpawnTimer <= 0) {
       spawnLaser();
-      if ((wave >= 6 || (isHard && wave >= 5)) && (areaScale >= 0.65 || Math.random() < areaScale)) {
+      if ((wave >= 10 || (isHard && wave >= 8)) && (areaScale >= 0.65 || Math.random() < areaScale)) {
         pendingCrossLaserTimer = isHard ? 0.38 : 0.42;
       }
       const baseLaser = isHard ? 7.3 : 10.8;
       const minLaser = isHard ? 3.6 : 4.2;
-      const rawLaser = Math.max(minLaser, baseLaser - (wave - 3) * (isHard ? 0.62 : 0.65));
+      const rawLaser = Math.max(minLaser, baseLaser - (wave - 4) * (isHard ? 0.62 : 0.65));
       laserSpawnTimer = rawLaser / Math.sqrt(areaScale);
     }
   }
 
-  // Lv 5+: Gravity Vortices (capped to 1 on narrow mobile screens)
-  if (wave >= 5) {
+  // Lv 8+: Gravity Vortices (capped to 1 on narrow mobile screens)
+  if (wave >= 8) {
     vortexSpawnTimer -= dt;
     if (vortexSpawnTimer <= 0) {
       const maxVortices = width < 600 ? 1 : 2;
       if (vortices.length < maxVortices) spawnVortex();
       const baseVortex = isHard ? 13.8 : 19.0;
       const minVortex = isHard ? 9.5 : 10.8;
-      const rawVortex = Math.max(minVortex, baseVortex - (wave - 5) * (isHard ? 0.75 : 0.8));
+      const rawVortex = Math.max(minVortex, baseVortex - (wave - 8) * (isHard ? 0.75 : 0.8));
       vortexSpawnTimer = rawVortex / Math.sqrt(areaScale);
     }
   }
@@ -600,6 +612,120 @@ function update(dt) {
     } else if (h.type === 'bolt') {
       h.x += h.vx * dt * hazardTimeScale;
       h.y += h.vy * dt * hazardTimeScale;
+    } else if (h.type === 'slingshot') {
+      // High-speed orbital slingshot missile: curves under player gravity, loops ~1 wide lap, then flings away
+      let localScale = hazardTimeScale;
+      if (chronoLv > 0) {
+        const cdx = h.x - player.x;
+        const cdy = h.y - player.y;
+        if (cdx * cdx + cdy * cdy < cRadSq) {
+          localScale *= chronoSlowMult;
+        }
+      }
+      const effDt = dt * localScale;
+      h.totalTime = (h.totalTime || 0) + effDt;
+
+      const relX = h.x - player.x;
+      const relY = h.y - player.y;
+      const distSq = relX * relX + relY * relY;
+      const dist = Math.max(1, Math.sqrt(distSq));
+      const radX = relX / dist;
+      const radY = relY / dist;
+      const inX = -radX;
+      const inY = -radY;
+
+      const curAng = Math.atan2(relY, relX);
+      let dAng = curAng - h.lastOrbitAngle;
+      if (dAng > Math.PI) dAng -= Math.PI * 2;
+      else if (dAng < -Math.PI) dAng += Math.PI * 2;
+      h.lastOrbitAngle = curAng;
+
+      if (h.orbitPhase !== 'release') {
+        const orbitR = h.orbitR || 150;
+        if (!h.captured && dist <= orbitR * 1.48) {
+          h.captured = true;
+        }
+        if (h.captured || dist < orbitR * 1.95) {
+          h.sweptAngle += dAng;
+        }
+
+        if (h.captured) {
+          h.captureTime = (h.captureTime || 0) + effDt;
+          // Radial gravitational capture: strictly attractive central pull with natural Keplerian curvature
+          const vRad = h.vx * radX + h.vy * radY;
+          const tVx = h.vx - vRad * radX;
+          const tVy = h.vy - vRad * radY;
+          const vTanSq = tVx * tVx + tVy * tVy;
+          const aCent = vTanSq / Math.max(dist, orbitR * 0.72);
+          const radErr = dist - orbitR;
+          const aWell = radErr >= 0 ? radErr * 7.4 : radErr * 5.2;
+          const maxPull = (h.speed * h.speed / orbitR) * 3.6;
+          const aIn = Math.max(0, Math.min(maxPull, aCent + aWell + vRad * 2.8));
+          h.vx += inX * aIn * effDt;
+          h.vy += inY * aIn * effDt;
+
+          // Kepler's 2nd law feel: accelerate subtly at closest approach, cruise fast around the wide arc
+          const keplerBoost = Math.max(0.97, Math.min(1.22, orbitR / Math.max(dist, orbitR * 0.74)));
+          const desiredSpeed = h.speed * keplerBoost;
+          const curSpd = Math.hypot(h.vx, h.vy);
+          if (curSpd > 1) {
+            const nextSpd = curSpd + (desiredSpeed - curSpd) * Math.min(1, effDt * 4.6);
+            const scaleSpd = nextSpd / curSpd;
+            h.vx *= scaleSpd;
+            h.vy *= scaleSpd;
+          }
+        } else {
+          // Approach phase: central gravitational pull bends the incoming high-speed path toward the player
+          const mu = h.speed * h.speed * orbitR * 0.78;
+          const softSq = orbitR * orbitR * 0.24;
+          const aGrav = mu / (distSq + softSq);
+          h.vx += inX * aGrav * effDt;
+          h.vy += inY * aGrav * effDt;
+
+          const curSpd = Math.hypot(h.vx, h.vy);
+          const maxApproachSpd = h.speed * 1.18;
+          if (curSpd > maxApproachSpd) {
+            const clampS = maxApproachSpd / curSpd;
+            h.vx *= clampS;
+            h.vy *= clampS;
+          }
+        }
+
+        // Release into high-speed tangential slingshot after ~1 full lap (or breakaway if player dashes far out)
+        const completedLap = Math.abs(h.sweptAngle) >= (h.targetSweep || Math.PI * 2);
+        const escapedWell = h.captured && dist > orbitR * 2.45;
+        const timedOut = (h.captureTime || 0) >= 3.25 || (!h.captured && h.totalTime >= 2.8);
+        if (completedLap || escapedWell || timedOut) {
+          h.orbitPhase = 'release';
+          h.releaseFade = 0.22;
+          if (completedLap) {
+            spawnParticles(h.x, h.y, '#ff2e88', 6, 45, 160, 1.5, 3.0);
+          }
+        }
+      } else {
+        // Smooth gravity taper-off -> crisp tangential slingshot exit off-screen
+        if (h.releaseFade > 0) {
+          h.releaseFade = Math.max(0, h.releaseFade - effDt);
+          const fadeRatio = h.releaseFade / 0.22;
+          const orbitR = h.orbitR || 150;
+          const aTail = (h.speed * h.speed / Math.max(dist, orbitR * 0.75)) * 0.28 * fadeRatio;
+          h.vx += inX * aTail * effDt;
+          h.vy += inY * aTail * effDt;
+        }
+        const escapeSpeed = h.speed * 1.18;
+        const curSpd = Math.hypot(h.vx, h.vy);
+        if (curSpd > 1 && curSpd < escapeSpeed) {
+          const nextSpd = curSpd + (escapeSpeed - curSpd) * Math.min(1, effDt * 6.0);
+          const scaleSpd = nextSpd / curSpd;
+          h.vx *= scaleSpd;
+          h.vy *= scaleSpd;
+        }
+      }
+
+      h.x += h.vx * effDt;
+      h.y += h.vy * effDt;
+      h.rot = Math.atan2(h.vy, h.vx);
+      pushHazardTrail(h, 26);
     } else {
       h.rot += h.rotSpeed * dt * hazardTimeScale;
       // Curve meteors slightly near active gravity vortices (squared distance check)
@@ -627,7 +753,7 @@ function update(dt) {
       }
     }
 
-    if (h.type !== 'splitter' && h.type !== 'bolt') {
+    if (h.type !== 'splitter' && h.type !== 'bolt' && h.type !== 'slingshot') {
       h.x += h.vx * dt * localTimeScale;
       h.y += h.vy * dt * localTimeScale;
     } else if (h.type === 'bolt' && localTimeScale !== hazardTimeScale) {
@@ -690,7 +816,18 @@ function update(dt) {
       continue;
     }
 
-    if (h.y > height + 80 || h.y < -120 || h.x < -120 || h.x > width + 120) {
+    if (h.type === 'slingshot') {
+      const margin = h.orbitPhase === 'release' ? 110 : 240;
+      if (
+        h.totalTime > 6.5 ||
+        h.y > height + margin ||
+        h.y < -margin ||
+        h.x < -margin ||
+        h.x > width + margin
+      ) {
+        hazards.splice(i, 1);
+      }
+    } else if (h.y > height + 80 || h.y < -120 || h.x < -120 || h.x > width + 120) {
       hazards.splice(i, 1);
     }
   }
