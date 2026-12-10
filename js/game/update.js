@@ -274,7 +274,11 @@ function update(dt) {
   if (powerupSpawnTimer <= 0) {
     spawnPowerup();
     const puScale = Math.max(0.55, 1 - getAug('overdrive_ext') * 0.15);
-    powerupSpawnTimer = (12 + Math.random() * 6) * puScale;
+    // Lv 30~40: linearly reduce power-up spawn rate by -2% per level (100% at Lv29 -> 78% at Lv40+)
+    const latePowerupRate = wave >= 30
+      ? 1 - Math.min(11, wave - 29) * 0.02
+      : 1;
+    powerupSpawnTimer = ((12 + Math.random() * 6) * puScale) / latePowerupRate;
   }
 
   // Lv 4+: Plasma Laser Sweepers (Lv 10+ Normal / Lv 8+ Hardcore: Cross-Beam Combo synced to frame dt)

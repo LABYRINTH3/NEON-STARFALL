@@ -10,13 +10,17 @@ function getDesktopBoostRatio() {
 function getViewportHazardScale() {
   const area = Math.max(1, width * height);
   const base = Math.pow(area / REF_VIEWPORT_AREA, 0.72);
-  const desktopBoost = 1 + getDesktopBoostRatio() * 0.58;
-  return Math.max(0.42, Math.min(2.00, base * desktopBoost));
+  const desktopRatio = getDesktopBoostRatio();
+  // Mobile (<=768px): +6% spawn density/rate; smoothly blends to Desktop (+58%) at >=1024px
+  const scaleBoost = 1.06 + desktopRatio * 0.52;
+  const minFloor = 0.42 * 1.06;
+  return Math.max(minFloor, Math.min(2.00, base * scaleBoost));
 }
 
 function getDesktopSpeedScale() {
-  // Keeps mobile speed untouched (1.0x), adds +24% speed on desktop screens
-  return 1 + getDesktopBoostRatio() * 0.24;
+  // Mobile (<=768px): 1.04x (+4% speed), smoothly ramps to Desktop 1.24x (+24%) at >=1024px
+  // Combined with +6% spawn density/rate -> ~+10.2% mobile difficulty with zero desktop change
+  return 1.04 + getDesktopBoostRatio() * 0.20;
 }
 
 function initBackdrop() {
