@@ -288,6 +288,7 @@ function spawnSlingshotMissile() {
     totalTime: 0,
     releaseFade: 0,
     trail: [],
+    trailHead: 0,
     r: 11,
     rot: Math.atan2(vy, vx),
     color: '#ff2e88'

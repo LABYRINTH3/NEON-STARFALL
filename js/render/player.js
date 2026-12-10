@@ -1,6 +1,9 @@
 /* NEON STARFALL | js/render/player.js | Multi-ship renderer, trails, auras, orbital satellites (zero shadowBlur) */
 
 const shipHullGradCache = new Map();
+const DASH_GUIDE = [5, 6];
+const DASH_CHRONO = [7, 7];
+const DASH_CLEAR = [];
 
 function getShipHullGradient(ship) {
   let grad = shipHullGradCache.get(ship.id);
@@ -309,8 +312,9 @@ function drawPointerOffsetGuide() {
 
   const dx = pointer.x - player.x;
   const dy = pointer.y - player.y;
-  const dist = Math.hypot(dx, dy);
-  if (!Number.isFinite(dist) || dist <= 24) return;
+  const distSq = dx * dx + dy * dy;
+  if (!Number.isFinite(distSq) || distSq <= 576) return;
+  const dist = Math.sqrt(distSq);
 
   const fade = Math.min(1, (dist - 24) / 72);
   const ship = typeof getCurrentShip === 'function' ? getCurrentShip() : null;
@@ -344,13 +348,13 @@ function drawPointerOffsetGuide() {
       : 0;
     ctx.globalAlpha = 0.56 * fade;
     ctx.lineWidth = 1.25;
-    ctx.setLineDash([5, 6]);
+    ctx.setLineDash(DASH_GUIDE);
     ctx.lineDashOffset = -(nowMs * (0.032 + prox * 0.06));
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(DASH_CLEAR);
     ctx.lineDashOffset = 0;
   }
 
@@ -398,26 +402,39 @@ function drawPlayer() {
         cockpitInner: '#e0f2fe'
       };
 
-  // Luminous Plasma Trail
+  // Luminous Plasma Trail (6 gently blended continuous ribbon passes from O(1) ring buffer — 3.5x fewer strokes & zero beading)
   const trailLen = player.trail.length;
   if (trailLen > 2) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     const trailRgb = overdriveTimer > 0 ? '#fbbf24' : ship.trail;
     const maxAlpha = overdriveTimer > 0 ? 0.65 : 0.6;
+    const head = (player.trailHead || 0) % trailLen;
+    const tr = player.trail;
     ctx.strokeStyle = trailRgb;
-    for (let i = 1; i < trailLen; i++) {
-      const p0 = player.trail[i - 1];
-      const p1 = player.trail[i];
-      const ratio = i / trailLen;
-      ctx.globalAlpha = ratio * maxAlpha;
-      ctx.lineWidth = ratio * 10;
+
+    const strokePlayerPass = (startOffset, widthPx, alphaMult) => {
+      if (startOffset >= trailLen - 1) return;
+      ctx.globalAlpha = maxAlpha * alphaMult;
+      ctx.lineWidth = widthPx;
       ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
+      let idx = (head + startOffset) % trailLen;
+      ctx.moveTo(tr[idx].x, tr[idx].y);
+      for (let i = startOffset + 1; i < trailLen; i++) {
+        idx = idx + 1 === trailLen ? 0 : idx + 1;
+        ctx.lineTo(tr[idx].x, tr[idx].y);
+      }
       ctx.stroke();
-    }
+    };
+
+    strokePlayerPass(0, 2.0, 0.16);
+    strokePlayerPass(Math.floor(trailLen * 0.16), 3.4, 0.15);
+    strokePlayerPass(Math.floor(trailLen * 0.32), 4.8, 0.15);
+    strokePlayerPass(Math.floor(trailLen * 0.48), 6.2, 0.15);
+    strokePlayerPass(Math.floor(trailLen * 0.64), 7.7, 0.16);
+    strokePlayerPass(Math.floor(trailLen * 0.78), 9.2, 0.18);
     ctx.restore();
   }
 
@@ -429,12 +446,12 @@ function drawPlayer() {
     ctx.strokeStyle = 'rgba(103, 232, 249, 0.22)';
     ctx.fillStyle = 'rgba(103, 232, 249, 0.035)';
     ctx.lineWidth = 1.4;
-    ctx.setLineDash([7, 7]);
+    ctx.setLineDash(DASH_CHRONO);
     ctx.beginPath();
     ctx.arc(player.x, player.y, cRad, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.setLineDash(DASH_CLEAR);
     ctx.restore();
   }
 

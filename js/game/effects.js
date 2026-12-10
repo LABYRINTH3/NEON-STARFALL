@@ -4,6 +4,9 @@ const MAX_PARTICLES = 260;
 const MAX_SHOCKWAVES = 40;
 const MAX_FLOAT_TEXTS = 32;
 const particlePool = [];
+const shockwavePool = [];
+const floatTextPool = [];
+const floatFontCache = Object.create(null);
 
 function removeAtFast(arr, index) {
   const last = arr.length - 1;
@@ -51,13 +54,16 @@ function pushParticle(x, y, vx, vy, size, color, life, maxLife) {
 }
 
 function pushPlayerTrail(x, y, maxLen = 22) {
-  if (player.trail.length >= maxLen) {
-    const recycled = player.trail.shift();
-    recycled.x = x;
-    recycled.y = y;
-    player.trail.push(recycled);
+  const tr = player.trail;
+  if (tr.length < maxLen) {
+    tr.push({ x, y });
+    player.trailHead = 0;
   } else {
-    player.trail.push({ x, y });
+    const head = (player.trailHead || 0) % maxLen;
+    const slot = tr[head];
+    slot.x = x;
+    slot.y = y;
+    player.trailHead = head + 1 === maxLen ? 0 : head + 1;
   }
 }
 
@@ -80,34 +86,79 @@ function spawnParticles(x, y, color, count, speedMin, speedMax, sizeMin = 2, siz
   }
 }
 
+function removeShockwaveAt(index) {
+  const last = shockwaves.length - 1;
+  const dead = shockwaves[index];
+  if (index !== last) {
+    shockwaves[index] = shockwaves[last];
+  }
+  shockwaves.pop();
+  if (dead && shockwavePool.length < MAX_SHOCKWAVES) {
+    shockwavePool.push(dead);
+  }
+}
+
 function addShockwave(x, y, maxR, color, lineWidth = 4) {
-  shockwaves.push({
-    x,
-    y,
-    r: 8,
-    maxR: Math.max(8, maxR),
-    color,
-    lineWidth,
-    alpha: 1
-  });
-  if (shockwaves.length > MAX_SHOCKWAVES) {
-    shockwaves.splice(0, shockwaves.length - MAX_SHOCKWAVES);
+  let sw;
+  if (shockwaves.length >= MAX_SHOCKWAVES) {
+    sw = shockwaves[0];
+    const lastIdx = shockwaves.length - 1;
+    shockwaves[0] = shockwaves[lastIdx];
+    shockwaves[lastIdx] = sw;
+  } else if (shockwavePool.length > 0) {
+    sw = shockwavePool.pop();
+    shockwaves.push(sw);
+  } else {
+    sw = { x: 0, y: 0, r: 8, maxR: 8, color: '#ffffff', lineWidth: 4, alpha: 1 };
+    shockwaves.push(sw);
+  }
+  sw.x = x;
+  sw.y = y;
+  sw.r = 8;
+  sw.maxR = Math.max(8, maxR);
+  sw.color = color;
+  sw.lineWidth = lineWidth;
+  sw.alpha = 1;
+}
+
+function removeFloatTextAt(index) {
+  const last = floatTexts.length - 1;
+  const dead = floatTexts[index];
+  if (index !== last) {
+    floatTexts[index] = floatTexts[last];
+  }
+  floatTexts.pop();
+  if (dead && floatTextPool.length < MAX_FLOAT_TEXTS) {
+    floatTextPool.push(dead);
   }
 }
 
 function addFloatText(x, y, text, color = '#ffffff', size = 15) {
-  floatTexts.push({
-    x,
-    y,
-    text,
-    color,
-    size,
-    font: `800 ${size}px Inter, sans-serif`,
-    vy: -48,
-    life: 0.95,
-    maxLife: 0.95
-  });
-  if (floatTexts.length > MAX_FLOAT_TEXTS) {
-    floatTexts.splice(0, floatTexts.length - MAX_FLOAT_TEXTS);
+  let font = floatFontCache[size];
+  if (!font) {
+    font = `800 ${size}px Inter, sans-serif`;
+    floatFontCache[size] = font;
   }
+  let ft;
+  if (floatTexts.length >= MAX_FLOAT_TEXTS) {
+    ft = floatTexts[0];
+    const lastIdx = floatTexts.length - 1;
+    floatTexts[0] = floatTexts[lastIdx];
+    floatTexts[lastIdx] = ft;
+  } else if (floatTextPool.length > 0) {
+    ft = floatTextPool.pop();
+    floatTexts.push(ft);
+  } else {
+    ft = { x: 0, y: 0, text: '', color: '#ffffff', size: 15, font: '', vy: -48, life: 0.95, maxLife: 0.95 };
+    floatTexts.push(ft);
+  }
+  ft.x = x;
+  ft.y = y;
+  ft.text = text;
+  ft.color = color;
+  ft.size = size;
+  ft.font = font;
+  ft.vy = -48;
+  ft.life = 0.95;
+  ft.maxLife = 0.95;
 }

@@ -4,10 +4,17 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  if (lenSq === 0) {
+    const ex = px - x1;
+    const ey = py - y1;
+    return Math.sqrt(ex * ex + ey * ey);
+  }
   let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
-  t = Math.max(0, Math.min(1, t));
-  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  const ex = px - (x1 + t * dx);
+  const ey = py - (y1 + t * dy);
+  return Math.sqrt(ex * ex + ey * ey);
 }
 
 function damagePlayer(label = 'SHIELD HIT!') {
@@ -34,10 +41,14 @@ function damagePlayer(label = 'SHIELD HIT!') {
     if (aegisLv > 0 && aegisCooldown <= 0) {
       aegisCooldown = 10.0;
       const rad = 110 + aegisLv * 40;
+      const radSq = rad * rad;
       addShockwave(player.x, player.y, rad, '#f472b6', 4.5);
       for (let k = hazards.length - 1; k >= 0; k--) {
-        if (Math.hypot(hazards[k].x - player.x, hazards[k].y - player.y) <= rad) {
-          spawnParticles(hazards[k].x, hazards[k].y, '#f472b6', 10, 50, 180, 2, 4);
+        const hk = hazards[k];
+        const dx = hk.x - player.x;
+        const dy = hk.y - player.y;
+        if (dx * dx + dy * dy <= radSq) {
+          spawnParticles(hk.x, hk.y, '#f472b6', 10, 50, 180, 2, 4);
           hazards.splice(k, 1);
         }
       }

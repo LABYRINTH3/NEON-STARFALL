@@ -179,12 +179,15 @@ function triggerShowcaseNova() {
   spawnParticles(player.x, player.y, '#22d3ee', 24, 90, 320, 2, 4.5);
   spawnParticles(player.x, player.y, '#c084fc', 20, 70, 270, 2, 4.2);
 
+  const blastRSq = blastR * blastR;
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i];
-    if (Math.hypot(h.x - player.x, h.y - player.y) <= blastR) {
+    const dx = h.x - player.x;
+    const dy = h.y - player.y;
+    if (dx * dx + dy * dy <= blastRSq) {
       spawnParticles(h.x, h.y, '#fb7185', 10, 50, 200, 1.8, 3.8);
       addShockwave(h.x, h.y, h.r * 2.2, '#f43f5e', 2);
-      hazards.splice(i, 1);
+      removeAtFast(hazards, i);
     }
   }
 }
@@ -219,6 +222,7 @@ function seedStartShowcase() {
   player.vy = 0;
   player.tilt = 0;
   player.trail = [];
+  player.trailHead = 0;
 
   // Immediate first-frame visual richness tailored for wide vs vertical viewports
   const orbSpots = isWide
@@ -315,13 +319,15 @@ function updateStartShowcase(dt) {
 
   // Gently steer toward nearby star core
   let nearestOrb = null;
-  let nearestOrbDist = 260;
+  let nearestOrbDistSq = 260 * 260;
   for (let i = 0; i < orbs.length; i++) {
     const o = orbs[i];
     if (o.y < height * 0.18 || o.y > height * 0.88) continue;
-    const d = Math.hypot(o.x - player.x, o.y - player.y);
-    if (d < nearestOrbDist) {
-      nearestOrbDist = d;
+    const dx = o.x - player.x;
+    const dy = o.y - player.y;
+    const dSq = dx * dx + dy * dy;
+    if (dSq < nearestOrbDistSq) {
+      nearestOrbDistSq = dSq;
       nearestOrb = o;
     }
   }
@@ -338,9 +344,10 @@ function updateStartShowcase(dt) {
     const h = hazards[i];
     const dx = player.x - h.x;
     const dy = player.y - h.y;
-    const dist = Math.hypot(dx, dy);
     const avoidR = h.r + 125;
-    if (dist < avoidR && dist > 1) {
+    const distSq = dx * dx + dy * dy;
+    if (distSq < avoidR * avoidR && distSq > 1) {
+      const dist = Math.sqrt(distSq);
       const push = Math.pow(1 - dist / avoidR, 1.5) * 260;
       repelX += (dx / dist) * push;
       repelY += (dy / dist) * push;
@@ -351,9 +358,11 @@ function updateStartShowcase(dt) {
     const v = vortices[i];
     const dx = player.x - v.x;
     const dy = player.y - v.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < v.pullRadius + 60 && dist > 1) {
-      const push = (1 - dist / (v.pullRadius + 60)) * 220;
+    const vr = v.pullRadius + 60;
+    const distSq = dx * dx + dy * dy;
+    if (distSq < vr * vr && distSq > 1) {
+      const dist = Math.sqrt(distSq);
+      const push = (1 - dist / vr) * 220;
       repelX += (dx / dist) * push;
       repelY += (dy / dist) * push;
     }
@@ -409,14 +418,16 @@ function updateStartShowcase(dt) {
 
   // Update showcase orbs (velocity-steering magnetic pull & silent collection sparkles)
   const magRange = 135;
+  const magRangeSq = magRange * magRange;
   const magSteer = 1 - Math.exp(-dt * 9.5);
   for (let i = orbs.length - 1; i >= 0; i--) {
     const o = orbs[i];
     o.rot += o.rotSpeed * dt;
     const dx = player.x - o.x;
     const dy = player.y - o.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < magRange && dist > 1) {
+    const distSq = dx * dx + dy * dy;
+    if (distSq < magRangeSq && distSq > 1) {
+      const dist = Math.sqrt(distSq);
       const pullSpeed = 420 * (0.45 + 0.55 * (1 - dist / magRange));
       o.vx += ((dx / dist) * pullSpeed - o.vx) * magSteer;
       o.vy += ((dy / dist) * pullSpeed - o.vy) * magSteer;
@@ -424,15 +435,18 @@ function updateStartShowcase(dt) {
     o.x += o.vx * dt;
     o.y += o.vy * dt;
 
-    if (Math.hypot(player.x - o.x, player.y - o.y) < player.radius + o.r + 8) {
+    const cdx = player.x - o.x;
+    const cdy = player.y - o.y;
+    const collectR = player.radius + o.r + 8;
+    if (cdx * cdx + cdy * cdy < collectR * collectR) {
       const col = o.golden ? '#fde047' : '#22d3ee';
       spawnParticles(o.x, o.y, col, o.golden ? 14 : 9, 45, 160, 1.6, 3.4);
       addShockwave(o.x, o.y, o.golden ? 54 : 36, col, 2.2);
-      orbs.splice(i, 1);
+      removeAtFast(orbs, i);
       continue;
     }
     if (o.y > height + 40 || o.x < -50 || o.x > width + 50) {
-      orbs.splice(i, 1);
+      removeAtFast(orbs, i);
     }
   }
 
@@ -454,7 +468,7 @@ function updateStartShowcase(dt) {
         spawnParticles(v.x, v.y, '#c084fc', 12, 35, 150, 1.8, 3.4);
       }
     } else if (v.timer <= 0) {
-      vortices.splice(i, 1);
+      removeAtFast(vortices, i);
     }
   }
 
@@ -473,7 +487,7 @@ function updateStartShowcase(dt) {
         l.timer = 0.25;
       }
     } else if (l.timer <= 0) {
-      lasers.splice(i, 1);
+      removeAtFast(lasers, i);
     }
   }
 
@@ -484,7 +498,7 @@ function updateStartShowcase(dt) {
     if (h.type === 'seeker') {
       const dx = player.x - h.x;
       const dy = player.y - h.y;
-      const dist = Math.max(1, Math.hypot(dx, dy));
+      const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
       h.vx += ((dx / dist) * h.speed - h.vx) * Math.min(1, dt * 1.4);
       h.vy += ((dy / dist) * h.speed - h.vy) * Math.min(1, dt * 1.4);
       h.rot = Math.atan2(h.vy, h.vx) + Math.PI / 2;
@@ -503,15 +517,18 @@ function updateStartShowcase(dt) {
       }
       h.fuse -= dt;
       if (h.fuse <= 0) {
+        const hx = h.x;
+        const hy = h.y;
+        removeAtFast(hazards, i);
         const count = isWide ? 5 : 4;
         const boltSpeed = 148;
-        const offsetAng = Math.atan2(player.y - h.y, player.x - h.x) + 0.35;
+        const offsetAng = Math.atan2(player.y - hy, player.x - hx) + 0.35;
         for (let k = 0; k < count; k++) {
           const ang = offsetAng + (k / count) * Math.PI * 2;
           hazards.push({
             type: 'bolt',
-            x: h.x,
-            y: h.y,
+            x: hx,
+            y: hy,
             vx: Math.cos(ang) * boltSpeed,
             vy: Math.sin(ang) * boltSpeed,
             r: 7,
@@ -519,9 +536,8 @@ function updateStartShowcase(dt) {
             color: '#e879f9'
           });
         }
-        spawnParticles(h.x, h.y, '#c084fc', 14, 50, 190, 1.8, 3.8);
-        addShockwave(h.x, h.y, 70, '#c084fc', 2.5);
-        hazards.splice(i, 1);
+        spawnParticles(hx, hy, '#c084fc', 14, 50, 190, 1.8, 3.8);
+        addShockwave(hx, hy, 70, '#c084fc', 2.5);
         continue;
       }
     } else if (h.type === 'bolt') {
@@ -534,8 +550,9 @@ function updateStartShowcase(dt) {
         if (v.phase !== 'active') continue;
         const vdx = v.x - h.x;
         const vdy = v.y - h.y;
-        const vdist = Math.hypot(vdx, vdy);
-        if (vdist < v.pullRadius && vdist > 14) {
+        const vDistSq = vdx * vdx + vdy * vdy;
+        if (vDistSq < v.pullRadius * v.pullRadius && vDistSq > 196) {
+          const vdist = Math.sqrt(vDistSq);
           h.vx += (vdx / vdist) * 180 * dt;
           h.vy += (vdy / vdist) * 180 * dt;
         }
@@ -565,12 +582,12 @@ function updateStartShowcase(dt) {
     if (pdx * pdx + pdy * pdy < safeR * safeR) {
       spawnParticles(h.x, h.y, '#22d3ee', 8, 40, 140, 1.5, 3);
       addShockwave(h.x, h.y, 34, '#22d3ee', 1.8);
-      hazards.splice(i, 1);
+      removeAtFast(hazards, i);
       continue;
     }
 
     if (h.y > height + 80 || h.y < -110 || h.x < -110 || h.x > width + 110) {
-      hazards.splice(i, 1);
+      removeAtFast(hazards, i);
     }
   }
 }

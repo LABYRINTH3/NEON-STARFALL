@@ -106,6 +106,7 @@ function startGame(skipTutorial = false) {
   player.tilt = 0;
   player.invuln = 1.2;
   player.trail = [];
+  player.trailHead = 0;
   pointer.x = player.x;
   pointer.y = player.y;
   pointer.active = false;

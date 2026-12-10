@@ -3,14 +3,21 @@
 const activeSeekersScratch = [];
 
 function pushHazardTrail(h, maxLen = 20) {
-  if (!h.trail) h.trail = [];
-  if (h.trail.length >= maxLen) {
-    const pt = h.trail.pop();
+  let tr = h.trail;
+  if (!tr) {
+    tr = [];
+    h.trail = tr;
+    h.trailHead = 0;
+  }
+  if (tr.length < maxLen) {
+    tr.push({ x: h.x, y: h.y });
+    h.trailHead = 0;
+  } else {
+    const head = (h.trailHead || 0) % maxLen;
+    const pt = tr[head];
     pt.x = h.x;
     pt.y = h.y;
-    h.trail.unshift(pt);
-  } else {
-    h.trail.unshift({ x: h.x, y: h.y });
+    h.trailHead = head + 1 === maxLen ? 0 : head + 1;
   }
 }
 
@@ -60,14 +67,14 @@ function update(dt) {
     const sw = shockwaves[i];
     sw.r += (sw.maxR - sw.r) * swLerp;
     sw.alpha -= dt * 2.1;
-    if (sw.alpha <= 0) removeAtFast(shockwaves, i);
+    if (sw.alpha <= 0) removeShockwaveAt(i);
   }
 
   for (let i = floatTexts.length - 1; i >= 0; i--) {
     const ft = floatTexts[i];
     ft.y += ft.vy * dt;
     ft.life -= dt;
-    if (ft.life <= 0) removeAtFast(floatTexts, i);
+    if (ft.life <= 0) removeFloatTextAt(i);
   }
 
   if (state === 'start') {
@@ -149,7 +156,7 @@ function update(dt) {
     if (hadAugInvuln) {
       player.invuln = Math.max(player.invuln, 0.45);
     }
-    const len = Math.hypot(kbX, kbY);
+    const len = Math.sqrt(kbX * kbX + kbY * kbY);
     const moveSpeed = (overdriveTimer > 0 ? 520 : 420) * (1 + getAug('thrusters') * 0.12);
     player.vx = (kbX / len) * moveSpeed;
     player.vy = (kbY / len) * moveSpeed;
@@ -160,9 +167,9 @@ function update(dt) {
     const targetY = Math.max(pad, Math.min(height - pad, pointer.y));
     const dx = targetX - player.x;
     const dy = targetY - player.y;
-    const dist = Math.hypot(dx, dy);
 
     if (pointer.softCatchupActive) {
+      const dist = Math.sqrt(dx * dx + dy * dy);
       pointer.softCatchupElapsed += dt;
       const dur = Math.max(0.4, pointer.softCatchupDuration || 0.72);
       const u = Math.min(1, pointer.softCatchupElapsed / dur);
@@ -178,10 +185,10 @@ function update(dt) {
 
       let stepX = dx * lerp;
       let stepY = dy * lerp;
-      const stepDist = Math.hypot(stepX, stepY);
+      const stepDistSq = stepX * stepX + stepY * stepY;
       const maxStep = maxSpeed * dt;
-      if (stepDist > maxStep && stepDist > 0) {
-        const s = maxStep / stepDist;
+      if (stepDistSq > maxStep * maxStep && stepDistSq > 0) {
+        const s = maxStep / Math.sqrt(stepDistSq);
         stepX *= s;
         stepY *= s;
       }
@@ -211,9 +218,10 @@ function update(dt) {
 
     // Arrival check: once ship reaches cursor, end soft catch-up & post-augment invulnerability immediately
     if (pointer.softCatchupActive || pointer.augmentInvuln) {
-      const remDist = Math.hypot(targetX - player.x, targetY - player.y);
+      const rdx = targetX - player.x;
+      const rdy = targetY - player.y;
       const arriveDist = typeof POINTER_ARRIVAL_DIST === 'number' ? POINTER_ARRIVAL_DIST : 20;
-      if (remDist <= arriveDist) {
+      if (rdx * rdx + rdy * rdy <= arriveDist * arriveDist) {
         pointer.softCatchupActive = false;
         pointer.augmentInvuln = false;
         pointer.initCatchupDist = 0;
@@ -449,7 +457,7 @@ function update(dt) {
         l.timer = 0.22;
       }
     } else {
-      if (l.timer <= 0) lasers.splice(i, 1);
+      if (l.timer <= 0) removeAtFast(lasers, i);
     }
   }
 
@@ -495,7 +503,7 @@ function update(dt) {
         if (h.life <= 0) {
           h.exiting = true;
           h.exitTimer = 0;
-          const curSpd = Math.hypot(h.vx, h.vy);
+          const curSpd = Math.sqrt(h.vx * h.vx + h.vy * h.vy);
           let dirX, dirY;
           if (curSpd > 20) {
             dirX = h.vx / curSpd;
@@ -503,7 +511,7 @@ function update(dt) {
           } else {
             const outX = h.x - width * 0.5;
             const outY = h.y - height * 0.5;
-            const outLen = Math.max(1, Math.hypot(outX, outY));
+            const outLen = Math.max(1, Math.sqrt(outX * outX + outY * outY));
             dirX = outX / outLen;
             dirY = outY / outLen;
           }
@@ -527,7 +535,7 @@ function update(dt) {
           // Safety outward acceleration so exiting seekers never linger on wide screens
           const outX = h.x - width * 0.5;
           const outY = h.y - height * 0.5;
-          const outLen = Math.max(1, Math.hypot(outX, outY));
+          const outLen = Math.max(1, Math.sqrt(outX * outX + outY * outY));
           h.vx += (outX / outLen) * 340 * dt;
           h.vy += (outY / outLen) * 340 * dt;
         }
@@ -540,7 +548,7 @@ function update(dt) {
         const aimY = player.y + pvy * lead;
         const dx = aimX - h.x;
         const dy = aimY - h.y;
-        const dist = Math.max(1, Math.hypot(dx, dy));
+        const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
         const farFactor = Math.max(0, Math.min(1, (dist - 85) / 150));
 
         h.weavePhase = (h.weavePhase || 0) + dt * (h.weaveFreq || 3.0) * hazardTimeScale;
@@ -584,19 +592,22 @@ function update(dt) {
       h.fuse -= dt * hazardTimeScale;
       if (h.fuse <= 0) {
         // Detonate into radial plasma bullets (reduced count on narrow screens)
+        const hx = h.x;
+        const hy = h.y;
+        removeAtFast(hazards, i);
         sfxSplit();
         const isSmallScreen = width < 560;
         const count = isSmallScreen
           ? (isHard ? 6 : 4)
           : (isHard ? 7 : 5);
         const boltSpeed = ((isHard ? 202 : 152) + wave * (isHard ? 10 : 8.5)) * getDesktopSpeedScale();
-        const offsetAng = Math.atan2(player.y - h.y, player.x - h.x);
+        const offsetAng = Math.atan2(player.y - hy, player.x - hx);
         for (let k = 0; k < count; k++) {
           const ang = offsetAng + (k / count) * Math.PI * 2;
           hazards.push({
             type: 'bolt',
-            x: h.x,
-            y: h.y,
+            x: hx,
+            y: hy,
             vx: Math.cos(ang) * boltSpeed,
             vy: Math.sin(ang) * boltSpeed,
             r: 7,
@@ -604,9 +615,8 @@ function update(dt) {
             color: '#e879f9'
           });
         }
-        spawnParticles(h.x, h.y, '#c084fc', 18, 60, 220, 2, 4.5);
-        addShockwave(h.x, h.y, 78, '#c084fc', 3);
-        hazards.splice(i, 1);
+        spawnParticles(hx, hy, '#c084fc', 18, 60, 220, 2, 4.5);
+        addShockwave(hx, hy, 78, '#c084fc', 3);
         continue;
       }
     } else if (h.type === 'bolt') {
@@ -667,7 +677,7 @@ function update(dt) {
           // Kepler's 2nd law feel: accelerate subtly at closest approach, cruise fast around the wide arc
           const keplerBoost = Math.max(0.97, Math.min(1.22, orbitR / Math.max(dist, orbitR * 0.74)));
           const desiredSpeed = h.speed * keplerBoost;
-          const curSpd = Math.hypot(h.vx, h.vy);
+          const curSpd = Math.sqrt(h.vx * h.vx + h.vy * h.vy);
           if (curSpd > 1) {
             const nextSpd = curSpd + (desiredSpeed - curSpd) * Math.min(1, effDt * 4.6);
             const scaleSpd = nextSpd / curSpd;
@@ -682,10 +692,10 @@ function update(dt) {
           h.vx += inX * aGrav * effDt;
           h.vy += inY * aGrav * effDt;
 
-          const curSpd = Math.hypot(h.vx, h.vy);
+          const curSpdSq = h.vx * h.vx + h.vy * h.vy;
           const maxApproachSpd = h.speed * 1.18;
-          if (curSpd > maxApproachSpd) {
-            const clampS = maxApproachSpd / curSpd;
+          if (curSpdSq > maxApproachSpd * maxApproachSpd) {
+            const clampS = maxApproachSpd / Math.sqrt(curSpdSq);
             h.vx *= clampS;
             h.vy *= clampS;
           }
@@ -713,8 +723,9 @@ function update(dt) {
           h.vy += inY * aTail * effDt;
         }
         const escapeSpeed = h.speed * 1.18;
-        const curSpd = Math.hypot(h.vx, h.vy);
-        if (curSpd > 1 && curSpd < escapeSpeed) {
+        const curSpdSq = h.vx * h.vx + h.vy * h.vy;
+        if (curSpdSq > 1 && curSpdSq < escapeSpeed * escapeSpeed) {
+          const curSpd = Math.sqrt(curSpdSq);
           const nextSpd = curSpd + (escapeSpeed - curSpd) * Math.min(1, effDt * 6.0);
           const scaleSpd = nextSpd / curSpd;
           h.vx *= scaleSpd;
@@ -779,7 +790,7 @@ function update(dt) {
           addShockwave(h.x, h.y, 44, '#34d399', 2);
           sfxClick();
           score += 25 * combo;
-          hazards.splice(i, 1);
+          removeAtFast(hazards, i);
           intercepted = true;
           break;
         }
@@ -807,7 +818,7 @@ function update(dt) {
     const colR = player.radius + h.r * 0.82;
     if (pdx * pdx + pdy * pdy < colR * colR) {
       if (typeof isPlayerInvulnerable === 'function' ? !isPlayerInvulnerable() : player.invuln <= 0) {
-        hazards.splice(i, 1);
+        removeAtFast(hazards, i);
         damagePlayer('SHIELD HIT!');
         if (state !== 'playing') return;
         // Aegis Pulse inside damagePlayer() may splice additional hazards; clamp loop index safely
@@ -825,10 +836,10 @@ function update(dt) {
         h.x < -margin ||
         h.x > width + margin
       ) {
-        hazards.splice(i, 1);
+        removeAtFast(hazards, i);
       }
     } else if (h.y > height + 80 || h.y < -120 || h.x < -120 || h.x > width + 120) {
-      hazards.splice(i, 1);
+      removeAtFast(hazards, i);
     }
   }
 

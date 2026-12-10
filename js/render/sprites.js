@@ -1,6 +1,7 @@
 /* NEON STARFALL | js/render/sprites.js | Pre-rendered offscreen glow sprites & cached gradients for fast 60fps Canvas 2D */
 
 const glowSpriteCache = new Map();
+const dotSpriteCache = new Map();
 const nebulaSpriteCache = new Map();
 let cachedBgGrad = null;
 let cachedBgGradHeight = 0;
@@ -31,6 +32,25 @@ function getGlowSprite(color) {
     sctx.fillRect(0, 0, size, size);
   }
   glowSpriteCache.set(color, sprite);
+  return sprite;
+}
+
+function getDotSprite(color) {
+  let sprite = dotSpriteCache.get(color);
+  if (sprite) return sprite;
+
+  // Crisp 16x16 anti-aliased disc sprite for hardware-blitted large stars & particles (zero per-frame arc tessellation)
+  const size = 16;
+  const half = size * 0.5;
+  sprite = createOffscreenCanvas(size, size);
+  const sctx = sprite.getContext('2d');
+  if (sctx) {
+    sctx.fillStyle = color;
+    sctx.beginPath();
+    sctx.arc(half, half, half - 0.8, 0, Math.PI * 2);
+    sctx.fill();
+  }
+  dotSpriteCache.set(color, sprite);
   return sprite;
 }
 

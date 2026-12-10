@@ -104,10 +104,12 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 0%;
+  height: 100%;
   background: rgba(4, 7, 20, 0.72);
   pointer-events: none;
-  transition: height 0.08s linear;
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  transition: transform 0.08s linear;
 }
 
 .hud-aug-cd-text {

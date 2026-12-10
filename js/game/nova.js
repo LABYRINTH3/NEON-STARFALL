@@ -28,14 +28,16 @@ function triggerNova() {
   flashAlpha = isMaxNova ? 0.36 : 0.24;
   player.invuln = Math.max(player.invuln, 0.85);
 
+  const blastRadiusSq = blastRadius * blastRadius;
   let cleared = 0;
   for (let i = hazards.length - 1; i >= 0; i--) {
     const h = hazards[i];
-    const dist = Math.hypot(h.x - player.x, h.y - player.y);
-    if (isMaxNova || dist <= blastRadius) {
+    const dx = h.x - player.x;
+    const dy = h.y - player.y;
+    if (isMaxNova || dx * dx + dy * dy <= blastRadiusSq) {
       spawnParticles(h.x, h.y, '#fb7185', 14, 60, 240, 2, 4.5);
       addShockwave(h.x, h.y, h.r * 2.6, '#f43f5e', 2.5);
-      hazards.splice(i, 1);
+      removeAtFast(hazards, i);
       cleared++;
     }
   }
@@ -43,10 +45,12 @@ function triggerNova() {
   // Neutralize gravity vortices within blastRadius (or entire screen at max level); lasers are immune to Nova
   for (let i = vortices.length - 1; i >= 0; i--) {
     const v = vortices[i];
-    if (isMaxNova || Math.hypot(v.x - player.x, v.y - player.y) <= blastRadius) {
+    const dx = v.x - player.x;
+    const dy = v.y - player.y;
+    if (isMaxNova || dx * dx + dy * dy <= blastRadiusSq) {
       spawnParticles(v.x, v.y, '#c084fc', 20, 70, 260, 2, 4.5);
       addShockwave(v.x, v.y, 90, '#c084fc', 3);
-      vortices.splice(i, 1);
+      removeAtFast(vortices, i);
       cleared += 2;
     }
   }

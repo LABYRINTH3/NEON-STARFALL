@@ -75,13 +75,15 @@ const SHIPS = [
   }
 ];
 
+const SHIP_BY_ID = Object.create(null);
+for (let _si = 0; _si < SHIPS.length; _si++) {
+  SHIP_BY_ID[SHIPS[_si].id] = SHIPS[_si];
+}
+
 function getShipById(id) {
-  for (let i = 0; i < SHIPS.length; i++) {
-    if (SHIPS[i].id === id) return SHIPS[i];
-  }
-  return SHIPS[0];
+  return (id && SHIP_BY_ID[id]) || SHIPS[0];
 }
 
 function getCurrentShip() {
-  return getShipById(typeof selectedShipId === 'string' ? selectedShipId : 'starfighter');
+  return (typeof selectedShipId === 'string' && SHIP_BY_ID[selectedShipId]) || SHIPS[0];
 }

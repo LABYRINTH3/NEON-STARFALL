@@ -64,7 +64,7 @@ function updateOwnedAugmentsStatus() {
       }
       if (pct !== aegisSlot.lastMaskPct) {
         aegisSlot.lastMaskPct = pct;
-        aegisSlot.mask.style.height = `${pct}%`;
+        aegisSlot.mask.style.transform = `scaleY(${(pct * 0.01).toFixed(2)})`;
       }
       if (label !== aegisSlot.lastLabel) {
         aegisSlot.lastLabel = label;
@@ -76,7 +76,7 @@ function updateOwnedAugmentsStatus() {
       aegisSlot.lastMaskPct = 0;
       aegisSlot.lastLabel = '';
       aegisSlot.el.classList.remove('cooling');
-      aegisSlot.mask.style.height = '0%';
+      aegisSlot.mask.style.transform = 'scaleY(0)';
       aegisSlot.cdText.textContent = '';
       aegisSlot.el.title = `${aegisSlot.aug.name} (LV.${aegisSlot.lv}) · 준비 완료`;
     }
@@ -102,7 +102,7 @@ function updateOwnedAugmentsStatus() {
       }
       if (pct !== orbSlot.lastMaskPct) {
         orbSlot.lastMaskPct = pct;
-        orbSlot.mask.style.height = `${pct}%`;
+        orbSlot.mask.style.transform = `scaleY(${(pct * 0.01).toFixed(2)})`;
       }
       if (label !== orbSlot.lastLabel) {
         orbSlot.lastLabel = label;
@@ -115,7 +115,7 @@ function updateOwnedAugmentsStatus() {
         orbSlot.lastCooling = false;
         orbSlot.lastMaskPct = 0;
         orbSlot.el.classList.remove('cooling');
-        orbSlot.mask.style.height = '0%';
+        orbSlot.mask.style.transform = 'scaleY(0)';
         orbSlot.cdText.textContent = '';
       }
       if (orbSlot.lastLabel !== readyKey) {

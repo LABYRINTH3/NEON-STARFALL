@@ -38,7 +38,8 @@ const player = {
   angle: -Math.PI / 2,
   tilt: 0,
   invuln: 0,
-  trail: []
+  trail: [],
+  trailHead: 0
 };
 
 let stars = [];
