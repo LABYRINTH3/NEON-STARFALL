@@ -13,6 +13,16 @@ function sfxClick() {
 }
 
 let lastDialTickMs = 0;
+let lastSfxPreviewMs = 0;
+
+function sfxVolumePreview() {
+  const now = performance.now();
+  if (now - lastSfxPreviewMs < 140) return;
+  lastSfxPreviewMs = now;
+  const root = PENTATONIC[2];
+  playSynthVoice({ freq: root, duration: 0.2, type: 'sine', volume: 0.13, attack: 0.004, filterFreq: 4800 });
+  playSynthVoice({ freq: root * 1.5, duration: 0.14, type: 'triangle', volume: 0.065, attack: 0.003, detune: 4, filterFreq: 4200 });
+}
 
 function sfxDialTick(dir = 1) {
   const now = performance.now();

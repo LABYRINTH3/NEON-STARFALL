@@ -15,12 +15,12 @@ function stopBgm() {
   }
 }
 
-function startBgm() {
+function startBgm(resetStep = true) {
   stopBgm();
-  if (!audioCtx || isMuted) return;
-  bgmStep = 0;
+  if (resetStep) bgmStep = 0;
+  if (!audioCtx || isMuted || !isBgmAudible()) return;
   bgmIntervalId = setInterval(() => {
-    if (isMuted || state !== 'playing' || !audioCtx || !bgmGain) return;
+    if (isMuted || !isBgmAudible() || state !== 'playing' || !audioCtx || !bgmGain) return;
     const bar = Math.floor(bgmStep / 8) % BGM_CHORDS.length;
     const stepInBar = bgmStep % 8;
     const chord = BGM_CHORDS[bar];
@@ -71,4 +71,47 @@ function startBgm() {
 
     bgmStep++;
   }, 185);
+}
+
+function syncBgmPlayback() {
+  const isPlaying = typeof state !== 'undefined' && state === 'playing';
+  if (isPlaying && audioCtx && !isMuted && isBgmAudible()) {
+    if (bgmIntervalId === null) {
+      startBgm(false);
+    }
+  } else if (bgmIntervalId !== null) {
+    stopBgm();
+  }
+}
+
+let lastBgmPreviewMs = 0;
+let bgmPreviewStep = 0;
+
+function playBgmVolumePreview() {
+  if (!audioCtx || !bgmGain || isMuted || !isBgmAudible()) return;
+  const now = performance.now();
+  if (now - lastBgmPreviewMs < 170) return;
+  lastBgmPreviewMs = now;
+  const previewNotes = [220.0, 261.63, 329.63, 392.0];
+  const freq = previewNotes[bgmPreviewStep % previewNotes.length];
+  bgmPreviewStep++;
+  playSynthVoice({
+    freq,
+    duration: 0.26,
+    type: 'triangle',
+    volume: 0.12,
+    attack: 0.008,
+    filterFreq: 2200,
+    filterEnd: 680,
+    bus: bgmGain
+  });
+  playSynthVoice({
+    freq: 110.0,
+    duration: 0.34,
+    type: 'sine',
+    volume: 0.08,
+    attack: 0.015,
+    filterFreq: 420,
+    bus: bgmGain
+  });
 }

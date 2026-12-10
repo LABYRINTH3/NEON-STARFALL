@@ -70,18 +70,6 @@
       </div>
 
       <div class="hud-group hud-right-group">
-        <button class="icon-btn" id="btn-mute" type="button" title="사운드 켜기/끄기" aria-label="사운드 켜기/끄기">
-          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <line x1="23" y1="9" x2="17" y2="15"></line>
-            <line x1="17" y1="9" x2="23" y2="15"></line>
-          </svg>
-        </button>
         <button class="icon-btn" id="btn-pause" type="button" title="일시정지" aria-label="일시정지">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <rect x="6" y="4" width="4" height="16" rx="1"></rect>
@@ -246,10 +234,70 @@
 
     <!-- Pause Overlay -->
     <div class="overlay hidden" id="overlay-pause">
-      <div class="card">
+      <div class="card pause-card">
         <div class="badge">PAUSED</div>
         <h2 class="title" style="font-size:30px;">일시정지</h2>
-        <p class="subtitle">잠시 숨을 고르고 다시 우주로 돌아갈 준비를 하세요.</p>
+        <p class="subtitle pause-subtitle">잠시 숨을 고르고 다시 우주로 돌아갈 준비를 하세요.</p>
+
+        <div class="pause-audio-panel" id="pause-audio-panel" role="group" aria-label="오디오 볼륨 설정">
+          <div class="pause-audio-head">
+            <span class="pause-audio-title">SOUND MIXER</span>
+            <button class="audio-reset-btn" id="btn-audio-reset" type="button" title="볼륨 기본값으로 복원">기본값</button>
+          </div>
+
+          <div class="audio-row" data-channel="master" id="audio-row-master">
+            <button class="audio-mute-btn" id="btn-mute-master" type="button" title="전체 볼륨 음소거" aria-label="전체 볼륨 음소거 전환" aria-pressed="false">
+              <svg class="icon-vol-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg class="icon-vol-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <label class="audio-label" for="vol-master">전체 볼륨</label>
+            <input class="audio-slider" id="vol-master" type="range" min="0" max="100" step="1" value="100" aria-label="전체 볼륨" />
+            <span class="audio-val" id="val-master">100%</span>
+          </div>
+
+          <div class="audio-row" data-channel="bgm" id="audio-row-bgm">
+            <button class="audio-mute-btn" id="btn-mute-bgm" type="button" title="배경음 음소거" aria-label="배경음 음소거 전환" aria-pressed="false">
+              <svg class="icon-vol-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+              <svg class="icon-vol-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+                <line x1="3" y1="3" x2="21" y2="21"></line>
+              </svg>
+            </button>
+            <label class="audio-label" for="vol-bgm">배경음</label>
+            <input class="audio-slider" id="vol-bgm" type="range" min="0" max="100" step="1" value="100" aria-label="배경음 볼륨" />
+            <span class="audio-val" id="val-bgm">100%</span>
+          </div>
+
+          <div class="audio-row" data-channel="sfx" id="audio-row-sfx">
+            <button class="audio-mute-btn" id="btn-mute-sfx" type="button" title="효과음 음소거" aria-label="효과음 음소거 전환" aria-pressed="false">
+              <svg class="icon-vol-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <svg class="icon-vol-off" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                <line x1="3" y1="3" x2="21" y2="21"></line>
+              </svg>
+            </button>
+            <label class="audio-label" for="vol-sfx">효과음</label>
+            <input class="audio-slider" id="vol-sfx" type="range" min="0" max="100" step="1" value="100" aria-label="효과음 볼륨" />
+            <span class="audio-val" id="val-sfx">100%</span>
+          </div>
+        </div>
+
         <button class="primary-btn" id="btn-resume" type="button">계속하기</button>
         <button class="secondary-btn" id="btn-pause-menu" type="button">메뉴로 돌아가기</button>
       </div>

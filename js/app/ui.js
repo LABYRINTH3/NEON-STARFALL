@@ -407,22 +407,128 @@ btnNova.addEventListener('click', () => {
   triggerNova();
 });
 
-btnMute.addEventListener('click', () => {
-  if (typeof blurActiveElement === 'function') blurActiveElement();
+let pauseAudioUIBound = false;
+
+function previewAudioChannel(channel) {
   initAudio();
-  isMuted = !isMuted;
-  if (masterGain && audioCtx) {
-    masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.85, audioCtx.currentTime, 0.03);
+  if (channel === 'bgm') {
+    if (typeof playBgmVolumePreview === 'function') playBgmVolumePreview();
+    return;
   }
-  if (isMuted) {
-    stopBgm();
-  } else {
-    sfxClick();
-    if (state === 'playing') startBgm();
+  if (channel === 'sfx') {
+    if (typeof sfxVolumePreview === 'function') sfxVolumePreview();
+    return;
   }
-  iconSoundOn.style.display = isMuted ? 'none' : 'block';
-  iconSoundOff.style.display = isMuted ? 'block' : 'none';
-});
+  if (typeof isSfxAudible === 'function' && isSfxAudible()) {
+    if (typeof sfxVolumePreview === 'function') sfxVolumePreview();
+  } else if (typeof isBgmAudible === 'function' && isBgmAudible()) {
+    if (typeof playBgmVolumePreview === 'function') playBgmVolumePreview();
+  }
+}
+
+function syncPauseAudioUI() {
+  if (typeof audioSettings === 'undefined') return;
+  const rows = [
+    { ch: 'master', row: audioRowMaster, muteBtn: btnMuteMaster, slider: volMasterInput, valEl: valMasterEl },
+    { ch: 'bgm', row: audioRowBgm, muteBtn: btnMuteBgm, slider: volBgmInput, valEl: valBgmEl },
+    { ch: 'sfx', row: audioRowSfx, muteBtn: btnMuteSfx, slider: volSfxInput, valEl: valSfxEl }
+  ];
+
+  for (let i = 0; i < rows.length; i++) {
+    const item = rows[i];
+    const pct = audioSettings[item.ch];
+    const muted = Boolean(audioSettings[item.ch + 'Muted']) || pct <= 0;
+    if (item.slider) {
+      item.slider.value = String(pct);
+      if (item.slider.style && typeof item.slider.style.setProperty === 'function') {
+        item.slider.style.setProperty('--slider-pct', `${pct}%`);
+      }
+    }
+    if (item.row && item.row.classList) {
+      item.row.classList.toggle('is-muted', muted);
+    }
+    if (item.muteBtn) {
+      item.muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    }
+    if (item.valEl) {
+      item.valEl.textContent = (muted && pct > 0) ? 'OFF' : `${pct}%`;
+    }
+  }
+
+  if (pauseAudioPanel && pauseAudioPanel.classList) {
+    pauseAudioPanel.classList.toggle('master-muted', !isMasterAudible());
+  }
+
+  if (btnAudioReset) {
+    const isDefault =
+      audioSettings.master === 100 &&
+      audioSettings.bgm === 100 &&
+      audioSettings.sfx === 100 &&
+      !audioSettings.masterMuted &&
+      !audioSettings.bgmMuted &&
+      !audioSettings.sfxMuted;
+    if (btnAudioReset.classList) {
+      btnAudioReset.classList.toggle('is-default', isDefault);
+    }
+    btnAudioReset.disabled = isDefault;
+  }
+}
+
+function initPauseAudioUI() {
+  if (pauseAudioUIBound) {
+    syncPauseAudioUI();
+    return;
+  }
+  pauseAudioUIBound = true;
+
+  const channels = [
+    { ch: 'master', slider: volMasterInput, muteBtn: btnMuteMaster },
+    { ch: 'bgm', slider: volBgmInput, muteBtn: btnMuteBgm },
+    { ch: 'sfx', slider: volSfxInput, muteBtn: btnMuteSfx }
+  ];
+
+  for (let i = 0; i < channels.length; i++) {
+    const { ch, slider, muteBtn } = channels[i];
+    if (slider) {
+      slider.addEventListener('input', () => {
+        initAudio();
+        const nextVal = Number(slider.value);
+        setChannelVolume(ch, nextVal, true);
+        syncPauseAudioUI();
+        if (nextVal > 0) {
+          previewAudioChannel(ch);
+        }
+      });
+      slider.addEventListener('change', () => {
+        setChannelVolume(ch, Number(slider.value), true);
+        syncPauseAudioUI();
+      });
+    }
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        if (typeof blurActiveElement === 'function') blurActiveElement();
+        initAudio();
+        const nowActive = toggleChannelMute(ch, true);
+        syncPauseAudioUI();
+        if (nowActive) {
+          previewAudioChannel(ch);
+        }
+      });
+    }
+  }
+
+  if (btnAudioReset) {
+    btnAudioReset.addEventListener('click', () => {
+      if (typeof blurActiveElement === 'function') blurActiveElement();
+      initAudio();
+      resetAudioSettings();
+      syncPauseAudioUI();
+      previewAudioChannel('master');
+    });
+  }
+
+  syncPauseAudioUI();
+}
 
 modeNormalBtn.addEventListener('click', () => {
   initAudio();

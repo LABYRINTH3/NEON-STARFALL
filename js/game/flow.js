@@ -144,6 +144,14 @@ function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
   pauseFrameRendered = false;
+  if (typeof keys !== 'undefined') {
+    keys.up = false;
+    keys.down = false;
+    keys.left = false;
+    keys.right = false;
+  }
+  stopBgm();
+  if (typeof syncPauseAudioUI === 'function') syncPauseAudioUI();
   overlayPause.classList.remove('hidden');
 }
 
@@ -156,6 +164,7 @@ function resumeGame() {
   const preserveAugInvuln = Boolean(typeof pointer !== 'undefined' && pointer.augmentInvuln);
   if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(preserveAugInvuln);
   overlayPause.classList.add('hidden');
+  if (typeof syncBgmPlayback === 'function') syncBgmPlayback();
 }
 
 function endGame() {

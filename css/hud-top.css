@@ -28,7 +28,7 @@
   align-items: flex-start;
   gap: 8px;
   pointer-events: none;
-  max-width: calc(100% - 104px);
+  max-width: calc(100% - 56px);
 }
 
 .hud-left-stack {

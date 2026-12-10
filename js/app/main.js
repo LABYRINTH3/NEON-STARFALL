@@ -20,6 +20,7 @@ window.onload = () => {
   resizeCanvas();
   syncMobileControlHints();
   if (typeof initShipPickerUI === 'function') initShipPickerUI();
+  if (typeof initPauseAudioUI === 'function') initPauseAudioUI();
   if (typeof syncStartModeUI === 'function') syncStartModeUI();
   if (typeof seedStartShowcase === 'function') seedStartShowcase();
   updateHUD();

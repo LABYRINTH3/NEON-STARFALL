@@ -9,7 +9,8 @@ const STORAGE_KEYS = {
   localVisits: 'neon_starfall_visits_v1',
   visitDateSynced: 'neon_starfall_visit_date_v1',
   mobileTutorialSeen: 'neon_starfall_mobile_tut_v1',
-  selectedShip: 'neon_starfall_ship_v1'
+  selectedShip: 'neon_starfall_ship_v1',
+  audioSettings: 'neon_starfall_audio_v1'
 };
 
 function safeStorageGet(key) {
@@ -128,4 +129,53 @@ function loadSelectedShip() {
 
 function saveSelectedShip(shipId) {
   safeStorageSet(STORAGE_KEYS.selectedShip, String(shipId || 'starfighter'));
+}
+
+function clampAudioPercent(val, fallback = 100) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+function loadAudioSettings() {
+  const defaults = {
+    master: 100,
+    bgm: 100,
+    sfx: 100,
+    masterMuted: false,
+    bgmMuted: false,
+    sfxMuted: false
+  };
+  const raw = safeStorageGet(STORAGE_KEYS.audioSettings);
+  if (!raw) return defaults;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    return {
+      master: clampAudioPercent(parsed.master, 100),
+      bgm: clampAudioPercent(parsed.bgm, 100),
+      sfx: clampAudioPercent(parsed.sfx, 100),
+      masterMuted: Boolean(parsed.masterMuted),
+      bgmMuted: Boolean(parsed.bgmMuted),
+      sfxMuted: Boolean(parsed.sfxMuted)
+    };
+  } catch (e) {
+    return defaults;
+  }
+}
+
+function saveAudioSettings(settings) {
+  if (!settings || typeof settings !== 'object') return;
+  try {
+    safeStorageSet(STORAGE_KEYS.audioSettings, JSON.stringify({
+      master: clampAudioPercent(settings.master, 100),
+      bgm: clampAudioPercent(settings.bgm, 100),
+      sfx: clampAudioPercent(settings.sfx, 100),
+      masterMuted: Boolean(settings.masterMuted),
+      bgmMuted: Boolean(settings.bgmMuted),
+      sfxMuted: Boolean(settings.sfxMuted)
+    }));
+  } catch (e) {
+    // Ignore storage errors
+  }
 }

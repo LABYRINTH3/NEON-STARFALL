@@ -19,10 +19,23 @@ const novaStatus = document.getElementById('nova-status');
 const btnNova = document.getElementById('btn-nova');
 const novaBtnHint = document.getElementById('nova-btn-hint');
 const ctrlNovaKey = document.getElementById('ctrl-nova-key');
-const btnMute = document.getElementById('btn-mute');
-const iconSoundOn = document.getElementById('icon-sound-on');
-const iconSoundOff = document.getElementById('icon-sound-off');
 const btnPause = document.getElementById('btn-pause');
+
+// Pause audio mixer elements
+const pauseAudioPanel = document.getElementById('pause-audio-panel');
+const btnAudioReset = document.getElementById('btn-audio-reset');
+const audioRowMaster = document.getElementById('audio-row-master');
+const audioRowBgm = document.getElementById('audio-row-bgm');
+const audioRowSfx = document.getElementById('audio-row-sfx');
+const btnMuteMaster = document.getElementById('btn-mute-master');
+const btnMuteBgm = document.getElementById('btn-mute-bgm');
+const btnMuteSfx = document.getElementById('btn-mute-sfx');
+const volMasterInput = document.getElementById('vol-master');
+const volBgmInput = document.getElementById('vol-bgm');
+const volSfxInput = document.getElementById('vol-sfx');
+const valMasterEl = document.getElementById('val-master');
+const valBgmEl = document.getElementById('val-bgm');
+const valSfxEl = document.getElementById('val-sfx');
 
 const overlayStart = document.getElementById('overlay-start');
 const overlayLevelup = document.getElementById('overlay-levelup');

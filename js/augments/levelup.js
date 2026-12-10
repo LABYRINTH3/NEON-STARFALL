@@ -148,6 +148,7 @@ function finishLevelUpClose() {
   state = 'playing';
   lastTime = performance.now();
   if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(true);
+  if (typeof syncBgmPlayback === 'function') syncBgmPlayback();
   if (pendingAugmentToast) {
     addShockwave(player.x, player.y, 150, pendingAugmentToast.accent, 4);
     addFloatText(player.x, player.y - 34, pendingAugmentToast.lvTag, pendingAugmentToast.accent, 17);

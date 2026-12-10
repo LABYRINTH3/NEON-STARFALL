@@ -10,7 +10,12 @@ function resetTouchTapState() {
 function isTypingInField(target) {
   if (!target) return false;
   const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+  if (tag === 'TEXTAREA' || target.isContentEditable) return true;
+  if (tag === 'INPUT') {
+    const type = String(target.type || 'text').toLowerCase();
+    return type !== 'range' && type !== 'checkbox' && type !== 'radio' && type !== 'button';
+  }
+  return false;
 }
 
 const POINTER_ARRIVAL_DIST = 20;
@@ -125,10 +130,15 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (code === 'ArrowUp' || code === 'KeyW') keys.up = true;
-  if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
-  if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
-  if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+  const isRangeFocus = Boolean(
+    e.target && e.target.tagName === 'INPUT' && String(e.target.type || '').toLowerCase() === 'range'
+  );
+  if (state !== 'paused' && !isRangeFocus) {
+    if (code === 'ArrowUp' || code === 'KeyW') keys.up = true;
+    if (code === 'ArrowDown' || code === 'KeyS') keys.down = true;
+    if (code === 'ArrowLeft' || code === 'KeyA') keys.left = true;
+    if (code === 'ArrowRight' || code === 'KeyD') keys.right = true;
+  }
 
   if (state === 'levelup' || state === 'levelup_closing') {
     if (code === 'Space' || code === 'Enter') {

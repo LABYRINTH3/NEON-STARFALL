@@ -183,8 +183,44 @@
   }
 
   #overlay-start .card,
-  #overlay-gameover .card {
+  #overlay-gameover .card,
+  #overlay-pause .card {
     max-height: calc(100dvh - 54px);
+    overflow-y: auto;
+  }
+
+  .pause-subtitle {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+
+  .pause-audio-panel {
+    padding: 11px 12px 12px;
+    margin-bottom: 14px;
+  }
+
+  .pause-audio-head {
+    margin-bottom: 9px;
+    padding-bottom: 7px;
+  }
+
+  .audio-row {
+    grid-template-columns: 28px 54px minmax(0, 1fr) 36px;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .audio-mute-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .audio-label {
+    font-size: 12px;
+  }
+
+  .audio-val {
+    font-size: 11.5px;
   }
 
   .controls-grid {
