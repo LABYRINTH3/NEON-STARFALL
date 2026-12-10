@@ -18,6 +18,7 @@ function triggerLevelUp() {
   xpToNext = getXpToNext(wave);
   levelupResumeTimer = 0;
   pendingAugmentToast = null;
+  if (typeof resetTouchTapState === 'function') resetTouchTapState();
   if (typeof clearPointerOffset === 'function') clearPointerOffset();
   if (typeof pointer !== 'undefined') pointer.active = false;
   state = 'levelup';
@@ -147,6 +148,7 @@ function finishLevelUpClose() {
   levelupResumeTimer = 0;
   state = 'playing';
   lastTime = performance.now();
+  if (typeof resetTouchTapState === 'function') resetTouchTapState();
   if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(true);
   if (typeof syncBgmPlayback === 'function') syncBgmPlayback();
   if (pendingAugmentToast) {

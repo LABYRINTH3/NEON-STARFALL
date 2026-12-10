@@ -144,6 +144,7 @@ function pauseGame() {
   if (state !== 'playing') return;
   state = 'paused';
   pauseFrameRendered = false;
+  if (typeof resetTouchTapState === 'function') resetTouchTapState();
   if (typeof keys !== 'undefined') {
     keys.up = false;
     keys.down = false;
@@ -162,6 +163,7 @@ function resumeGame() {
   pauseFrameRendered = false;
   lastTime = performance.now();
   const preserveAugInvuln = Boolean(typeof pointer !== 'undefined' && pointer.augmentInvuln);
+  if (typeof resetTouchTapState === 'function') resetTouchTapState();
   if (typeof armPointerResumeOffset === 'function') armPointerResumeOffset(preserveAugInvuln);
   overlayPause.classList.add('hidden');
   if (typeof syncBgmPlayback === 'function') syncBgmPlayback();
@@ -169,6 +171,7 @@ function resumeGame() {
 
 function endGame() {
   state = 'gameover';
+  if (typeof resetTouchTapState === 'function') resetTouchTapState();
   if (typeof clearPointerOffset === 'function') clearPointerOffset();
   stopBgm();
   sfxGameOver();

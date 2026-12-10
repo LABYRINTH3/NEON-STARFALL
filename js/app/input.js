@@ -1,10 +1,53 @@
-/* NEON STARFALL | js/app/input.js | Pointer, touch (with double-touch Nova), and keyboard controls */
+/* NEON STARFALL | js/app/input.js | Pointer, touch, Apple Pencil (drag + double-tap Nova), and keyboard controls */
 
 let lastTouchTapTime = 0;
 const DOUBLE_TAP_WINDOW_MS = 320;
 
+// Apple Pencil / stylus state (contact-only drag + tap-tap Nova with drag-vs-tap discrimination)
+const PEN_DOUBLE_TAP_WINDOW_MS = 340;
+const PEN_TAP_MAX_DURATION_MS = 280;
+const PEN_TAP_MAX_MOVE = 28;
+const PEN_DOUBLE_TAP_MAX_DIST = 68;
+
+let activePenId = null;
+let penDownOnCanvas = false;
+let penDownTime = 0;
+let penDownX = 0;
+let penDownY = 0;
+let penMovedTooFar = false;
+let penDoubleTapConsumed = false;
+let lastPenTapTime = 0;
+let lastPenTapX = 0;
+let lastPenTapY = 0;
+
+function releaseActivePenCapture() {
+  const penId = activePenId;
+  activePenId = null;
+  if (penId !== null && canvas && typeof canvas.releasePointerCapture === 'function') {
+    try {
+      canvas.releasePointerCapture(penId);
+    } catch (_) {
+      // Ignore if capture was already released
+    }
+  }
+}
+
+function resetPenInputState() {
+  releaseActivePenCapture();
+  penDownOnCanvas = false;
+  penDownTime = 0;
+  penDownX = 0;
+  penDownY = 0;
+  penMovedTooFar = false;
+  penDoubleTapConsumed = false;
+  lastPenTapTime = 0;
+  lastPenTapX = 0;
+  lastPenTapY = 0;
+}
+
 function resetTouchTapState() {
   lastTouchTapTime = 0;
+  resetPenInputState();
 }
 
 function isTypingInField(target) {
@@ -73,6 +116,31 @@ function updatePointer(clientX, clientY) {
 
 canvas.addEventListener('pointermove', (e) => {
   if (state !== 'playing') return;
+
+  if (e.pointerType === 'pen') {
+    if (e.isPrimary === false) return;
+    const isKnownActive = activePenId !== null && (e.pointerId == null || e.pointerId === activePenId);
+    const hasContactSignal =
+      (typeof e.buttons === 'number' && (e.buttons & 1) !== 0) ||
+      (typeof e.pressure === 'number' && e.pressure > 0);
+
+    if (!isKnownActive) {
+      // Ignore Apple Pencil hover; only adopt if tip is already pressed onto glass when gameplay resumes
+      if (!hasContactSignal) return;
+      activePenId = e.pointerId != null ? e.pointerId : 0;
+      penDownOnCanvas = false;
+      penMovedTooFar = true;
+      penDoubleTapConsumed = false;
+    } else if (penDownOnCanvas && !penMovedTooFar) {
+      if (Math.hypot(e.clientX - penDownX, e.clientY - penDownY) > PEN_TAP_MAX_MOVE) {
+        penMovedTooFar = true;
+      }
+    }
+
+    updatePointer(e.clientX, e.clientY);
+    return;
+  }
+
   if (e.pointerType === 'touch' && !e.isPrimary) return;
   updatePointer(e.clientX, e.clientY);
 });
@@ -80,6 +148,52 @@ canvas.addEventListener('pointermove', (e) => {
 canvas.addEventListener('pointerdown', (e) => {
   if (state !== 'playing') return;
   initAudio();
+
+  if (e.pointerType === 'pen') {
+    if (e.isPrimary === false) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    lastTouchTapTime = 0;
+
+    const penId = e.pointerId != null ? e.pointerId : 0;
+    if (activePenId !== null && activePenId !== penId) {
+      releaseActivePenCapture();
+    }
+    activePenId = penId;
+    if (typeof canvas.setPointerCapture === 'function' && e.pointerId != null) {
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_) {
+        // Ignore capture errors on synthetic events
+      }
+    }
+
+    const now = performance.now();
+    const isDoubleTap =
+      lastPenTapTime > 0 &&
+      (now - lastPenTapTime) <= PEN_DOUBLE_TAP_WINDOW_MS &&
+      Math.hypot(e.clientX - lastPenTapX, e.clientY - lastPenTapY) <= PEN_DOUBLE_TAP_MAX_DIST;
+
+    penDownOnCanvas = true;
+    penDownTime = now;
+    penDownX = e.clientX;
+    penDownY = e.clientY;
+    penMovedTooFar = false;
+    penDoubleTapConsumed = isDoubleTap;
+
+    updatePointer(e.clientX, e.clientY);
+
+    if (isDoubleTap) {
+      lastPenTapTime = 0;
+      if (novaCharge >= 100) {
+        triggerNova();
+      }
+    }
+    return;
+  }
+
+  if (activePenId !== null || lastPenTapTime > 0) {
+    resetPenInputState();
+  }
 
   if (e.pointerType === 'touch') {
     if (e.isPrimary) {
@@ -102,6 +216,50 @@ canvas.addEventListener('pointerdown', (e) => {
     triggerNova();
   }
 });
+
+function finishPenContact(e, isCancel) {
+  if (activePenId === null) return;
+  if (e && e.pointerType && e.pointerType !== 'pen') return;
+  if (e && e.pointerId != null && e.pointerId !== activePenId) return;
+
+  if (!isCancel && penDownOnCanvas && state === 'playing') {
+    const now = performance.now();
+    const duration = now - penDownTime;
+    const endMove =
+      e && typeof e.clientX === 'number' && typeof e.clientY === 'number'
+        ? Math.hypot(e.clientX - penDownX, e.clientY - penDownY)
+        : 0;
+    if (!penDoubleTapConsumed && !penMovedTooFar && endMove <= PEN_TAP_MAX_MOVE && duration <= PEN_TAP_MAX_DURATION_MS) {
+      lastPenTapTime = now;
+      lastPenTapX = penDownX;
+      lastPenTapY = penDownY;
+    } else {
+      lastPenTapTime = 0;
+    }
+  } else if (isCancel) {
+    lastPenTapTime = 0;
+  }
+
+  penDownOnCanvas = false;
+  penMovedTooFar = false;
+  penDoubleTapConsumed = false;
+  releaseActivePenCapture();
+}
+
+window.addEventListener('pointerup', (e) => finishPenContact(e, false));
+window.addEventListener('pointercancel', (e) => finishPenContact(e, true));
+canvas.addEventListener('lostpointercapture', (e) => finishPenContact(e, true));
+window.addEventListener('blur', resetTouchTapState);
+
+// Prevent iPadOS Safari scroll, bounce, and selection callouts while dragging with Apple Pencil or touch
+const preventCanvasTouchDefault = (e) => {
+  if (state === 'playing' && typeof e.preventDefault === 'function') {
+    e.preventDefault();
+  }
+};
+canvas.addEventListener('touchstart', preventCanvasTouchDefault, { passive: false });
+canvas.addEventListener('touchmove', preventCanvasTouchDefault, { passive: false });
+canvas.addEventListener('contextmenu', preventCanvasTouchDefault);
 
 // Keyboard Controls
 window.addEventListener('keydown', (e) => {
